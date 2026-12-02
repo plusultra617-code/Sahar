@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>شهرِ ابوطیاره</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap">
+<style>
+/* open world: full-screen 3D view, HUD on top, joystick + buttons, bottom-sheet panel for deals */
+:root{--bg:#1b2124;--panel:#283136;--card:#222a2e;--fg:#f4ead8;--dim:#b3ae9f;--accent:#ffb627;--good:#3ccf5e;--bad:#ff5a47;--line:#ffffff1f;--glass:#10161acc;color-scheme:dark}
+:root{padding:0}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--fg);font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;direction:ltr;background:#8fb6dc;touch-action:none}
+#view::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(10,14,20,.38) 100%)}
+#view canvas{display:block;width:100%;height:100%}
+.gut{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+#top{position:fixed;top:0;left:0;right:0;padding-top:max(8px,env(safe-area-inset-top,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:5}
+#hud{background:var(--glass);border-radius:12px;padding:6px 12px;font-size:12.5px;line-height:1.75;max-width:calc(100% - 128px);pointer-events:none}
+#hud b{color:var(--fg)}#hud .gold{color:var(--accent)}#hud .cap{color:var(--dim)}
+#side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
+#mm{width:104px;height:104px;border-radius:12px;background:var(--glass);border:1px solid var(--line);display:block}
+#menu{display:flex;gap:5px}
+#menu button{min-height:30px;font-size:11px;padding:2px 8px;border-radius:8px}
+#toast{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top,0px)) + 84px);transform:translateX(-50%);width:min(92%,520px);box-sizing:border-box;background:#ffb627ee;color:#241800;font-size:13px;line-height:1.8;border-radius:12px;padding:8px 14px;z-index:6;pointer-events:none;text-align:center}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + 142px);z-index:5;background:var(--accent);color:#241800;border-color:var(--accent);min-height:48px;padding:6px 20px;font-size:15px;border-radius:24px;box-shadow:0 4px 14px #0007;max-width:92%}
+#goal{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + 4px);font-size:11.5px;color:#fff;background:#000a;border-radius:10px;padding:3px 12px;z-index:4;pointer-events:none;max-width:70%;text-align:center}
+#js{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(26px,env(safe-area-inset-bottom,0px));width:128px;height:128px;border-radius:50%;background:#ffffff1c;border:2px solid #ffffff44;touch-action:none;z-index:5}
+#kn{position:absolute;left:44px;top:44px;width:40px;height:40px;border-radius:50%;background:#ffffffaa;pointer-events:none}
+#btns{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(26px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;z-index:5}
+#btns #bBrk{background:#c0392bcc;font-weight:700}
+#btns button{width:64px;height:64px;min-height:0;border-radius:50%;padding:0;font-size:12px;line-height:1.3;background:#10161acc;touch-action:none}
+body.ui #js,body.ui #btns,body.ui #hint,body.ui #goal{display:none!important}
+#panel{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,580px);box-sizing:border-box;max-height:62vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background:#161c20f2;border-radius:18px 18px 0 0;border:1px solid var(--line);border-bottom:0;padding-top:12px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));z-index:8;user-select:none;touch-action:pan-y}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.card p{margin:4px 0;line-height:1.9;font-size:14px}.cap{font-size:12px;color:var(--dim)}
+.talk p{font-size:15px;min-height:70px}
+.note{background:#ffb62722;border:1px solid #ffb62766;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wide{grid-column:span 2}
+button{font:700 14px Vazirmatn,Tahoma,sans-serif;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:46px;padding:6px 10px;cursor:pointer;line-height:1.5}
+button:focus-visible{outline:2px solid var(--accent)}button:active{transform:scale(.97)}
+button.main{background:var(--accent);color:#241800;border-color:var(--accent)}
+button.sm{min-height:36px;font-size:12px;padding:4px 8px}
+.row{display:flex;align-items:center;gap:8px;font-size:13px}.row>span:first-child{width:54px;color:var(--dim)}.row b{width:42px;text-align:left;font-size:12px}
+.pb{flex:1;height:9px;background:#ffffff1c;border-radius:5px;overflow:hidden;display:block}.pb i{display:block;height:100%}.pb.unk{background:repeating-linear-gradient(45deg,#ffffff14 0 6px,#ffffff08 6px 12px)}
+.pb.big{height:12px;margin:6px 0}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #fff5;margin-left:4px;vertical-align:-1px}
+.item{display:flex;flex-direction:column;gap:6px}.item .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.sw{display:flex;flex-wrap:wrap;gap:6px}.sw button{min-height:34px;padding:2px 8px;font-size:12px}
+.hearts{letter-spacing:2px;color:var(--bad)}
+input[type=range]{width:100%;accent-color:var(--accent);height:30px}
+.big-price{font-size:20px;color:var(--accent);text-align:center;font-weight:700}
+</style>
+</head><body>
+<div id="view"></div>
+<div id="top" class="gut"><div id="hud"></div><div id="side"><canvas id="mm" width="208" height="208"></canvas><div id="menu"><button id="rst">از نو</button><button id="snd">راهنما</button><button id="gfx">گرافیک</button></div></div></div>
+<div id="toast" hidden></div>
+<button id="hint" hidden></button>
+<div id="goal"></div>
+<div id="js"><div id="kn"></div></div>
+<div id="btns"><button id="bBrk" hidden>🛑<br>ترمز</button><button id="bCar">🚗<br>سوار</button><button id="bCam">👁<br>دوربین</button></div>
+<div id="panel" hidden></div>
+<script src="three.min.js"></script>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),fa=n=>Math.round(n).toLocaleString('fa-IR',{useGrouping:false}),fmt=n=>(+n).toLocaleString('fa-IR',{maximumFractionDigits:1}),mon=n=>fmt(n)+' میلیون',rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ci=99;
+/* ---------- 3D basics ---------- */
+const T=THREE,V=$('view');
+const R=new T.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.15;V.appendChild(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(62,1,.1,220);
+const hemi=new T.HemisphereLight('#dcecff','#7a5a3a',.75),sun=new T.DirectionalLight('#ffe2b0',.9);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,far:90});sun.shadow.bias=-.0005;S.add(hemi,sun,sun.target);
+function size(){const w=V.clientWidth||340,h=V.clientHeight||360;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+const lin=c=>new T.Color(c).convertSRGBToLinear();
+const mats={},M=(c,r=.65,m=.15)=>mats[c+r+m]||(mats[c+r+m]=new T.MeshStandardMaterial({color:lin(c),roughness:r,metalness:m}));
+/* painted canvas textures: speckled soil/asphalt, or rusty paint */
+const texs={};
+function tex(base,rust,rx,ry){const key=[base,rust,rx,ry].join();if(texs[key])return texs[key];const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,256);
+for(let i=0;i<(rust?90:60);i++){g.globalAlpha=rnd(.06,rust?.45:.14);g.fillStyle=rust?['#7a3510','#a4531c','#3b2212'][i%3]:i%2?'#000000':'#ffffff';g.beginPath();g.ellipse(rnd(0,256),rnd(0,256),rnd(3,rust?22:26),rnd(2,14),rnd(0,3),0,7);g.fill()}
+for(let i=0;i<4000;i++){g.globalAlpha=rnd(.1,.35);g.fillStyle=i%2?'#000000':'#ffffff';g.fillRect(rnd(0,256),rnd(0,256),rnd(1,3),rnd(1,3))}
+if(rust){g.globalAlpha=.35;g.strokeStyle='#d8d0c0';for(let i=0;i<25;i++){const x=rnd(0,256),y=rnd(0,256);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-30,30),y+rnd(-8,8));g.stroke()}}
+const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=T.sRGBEncoding;t.anisotropy=8;return texs[key]=t}
+const rusts={},rm=c=>rusts[c]||(rusts[c]=new T.MeshStandardMaterial({map:tex(c,true,1,1),roughness:.7,metalness:.35}));
+const glass=new T.MeshStandardMaterial({color:lin('#bfe6ff'),transparent:true,opacity:.38,roughness:.08,metalness:.6});
+function add(geo,c,x,y,z,p){const o=new T.Mesh(geo,typeof c=='string'?M(c):c);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,c,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),c,x,y,z,p),Cy=(a,b,h,c,x,y,z,p)=>add(new T.CylinderGeometry(a,b,h,14),c,x,y,z,p),Sp=(r,c,x,y,z,p)=>add(new T.SphereGeometry(r,12,10),c,x,y,z,p);
+function G(x,y,z,p){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
+function floor(w,d,c,y,p){const o=add(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({map:tex(c,false,Math.round(w/8),Math.round(d/8)),roughness:.95,metalness:0}),0,y,0,p);o.rotation.x=-Math.PI/2;o.castShadow=false;return o}
+function tree(g,leaf){Cy(.18,.28,1.8,'#6b4a2b',0,.9,0,g);for(let i=0;i<3;i++)Sp(rnd(.7,1.1),leaf,rnd(-.4,.4),2.2+i*.45,rnd(-.4,.4),g)}
+function cactus(g){Cy(.3,.35,2.4,'#4e7d3a',0,1.2,0,g);B(1.4,.25,.25,'#4e7d3a',0,1.4,0,g);for(const x of[-.6,.6])Cy(.18,.18,.9,'#4e7d3a',x,1.8,0,g)}
+function barrel(g,c){Cy(.55,.55,1.3,rm(c),0,.65,0,g);for(const y of[.3,1,1.3])Cy(.58,.58,.07,M('#3a3a3a',.4,.7),0,y,0,g)}
+function wreck(g,c,c2){B(1.8,.65,3,rm(c),0,.65,0,g);B(1.55,.1,1.3,rm(c2),0,1.65,.2,g);for(const x of[-.72,.72])for(const z of[-.38,.78])B(.1,.65,.1,rm(c2),x,1.3,z,g);B(1.4,.55,.04,glass,0,1.3,-.4,g);for(const x of[-.55,.55])Sp(.15,'#8d8a78',x,.75,-1.52,g);B(1.9,.14,.14,M('#8f9398',.35,.8),0,.45,-1.58,g);
+for(const x of[-.92,.92])for(const z of[-.95,.95])if(Math.random()<.7)wheel(x,.4,z,g,'#77706a');else B(.35,.3,.5,'#55483c',x,.15,z,g)}
+/* ---------- detailed models ---------- */
+const V3=(x,y,z)=>new T.Vector3(x,y,z),chrome=M('#d5d9de',.18,.95),rubber=M('#161616',.92,0),black=M('#232323',.5,.35),gold=M('#f2b51d',.28,.85),white=M('#f4f2ec',.5,.05),skin=M('#d29a70',.7,0),lamp=new T.MeshBasicMaterial({color:'#fff3b0'});
+/* box with rounded edges */
+function RB(w,h,d,r,c,x,y,z,p){const a=w/2-r,b=h/2-r,k=Math.min(a,b,r)*.6,s=new T.Shape();s.moveTo(-a+k,-b);s.lineTo(a-k,-b);s.quadraticCurveTo(a,-b,a,-b+k);s.lineTo(a,b-k);s.quadraticCurveTo(a,b,a-k,b);s.lineTo(-a+k,b);s.quadraticCurveTo(-a,b,-a,b-k);s.lineTo(-a,-b+k);s.quadraticCurveTo(-a,-b,-a+k,-b);
+const geo=new T.ExtrudeGeometry(s,{depth:Math.max(.01,d-2*r),bevelEnabled:true,bevelSize:r,bevelThickness:r,bevelSegments:4,curveSegments:6});geo.translate(0,0,-Math.max(.01,d-2*r)/2);return add(geo,c,x,y,z,p)}
+function tube(pts,r,c,p){return add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q=>V3(q[0],q[1],q[2]))),24,r,10,false),c,0,0,0,p)}
+function capsule(r,len,c,x,y,z,p){const g=G(x,y,z,p);Cy(r,r*.88,len,c,0,0,0,g);Sp(r,c,0,len/2,0,g);Sp(r*.88,c,0,-len/2,0,g);return g}
+const ring=(r,t,c,x,y,z,p,arc)=>add(new T.TorusGeometry(r,t,12,32,arc||Math.PI*2),c,x,y,z,p);
+/* hi = full detail (car and collectible); junk wheels stay light for speed */
+function wheel(x,y,z,p,h,hi){const g=G(x,y,z,p),s=G(0,0,0,g),rim=h?M(h,.3,.8):chrome;ring(.34,.16,rubber,0,0,0,s).rotation.y=Math.PI/2;Cy(.25,.25,.28,rim,0,0,0,s).rotation.z=Math.PI/2;
+if(hi){for(const sx of[-1,1]){ring(.36,.022,white,sx*.15,0,0,s).rotation.y=Math.PI/2;ring(.23,.028,chrome,sx*.15,0,0,s).rotation.y=Math.PI/2;Cy(.17,.17,.02,black,sx*.145,0,0,s).rotation.z=Math.PI/2;
+for(let i=0;i<6;i++){const a=i*Math.PI/3;B(.04,.2,.05,rim,sx*.165,Math.cos(a)*.1,Math.sin(a)*.1,s).rotation.x=a;Sp(.022,black,sx*.19,Math.cos(a+.5)*.075,Math.sin(a+.5)*.075,s)}Sp(.07,chrome,sx*.17,0,0,s).scale.set(.6,1,1)}
+for(let i=0;i<22;i++){const a=i/22*Math.PI*2;B(.24,.035,.06,rubber,0,Math.cos(a)*.495,Math.sin(a)*.495,s).rotation.x=a}}
+else for(let i=0;i<3;i++)B(.31,.4,.05,black,0,0,0,s).rotation.x=i*Math.PI/3;g.s=s;return g}
+/* o: {woman, bride, vest, mustache, beard} */
+function person(shirt,hat,p,o){o=o||{};const g=G(0,0,0,p),cloth=M(shirt,.8,0),pants=M('#2f3644',.85,0),hair=M('#231710',.9,0);
+RB(.72,.9,.4,.13,cloth,0,1.38,0,g);Cy(.12,.13,.18,skin,0,1.9,0,g);
+if(o.woman){add(new T.CylinderGeometry(.32,o.bride?.72:.52,o.bride?1:.75,22),cloth,0,o.bride?.62:.8,0,g)}else{RB(.7,.13,.42,.05,M('#3a281b',.6,.1),0,.95,0,g);B(.14,.09,.03,gold,0,.95,-.22,g)}
+if(o.vest)for(const a of[-.25,.25])RB(.24,.8,.44,.07,M(o.vest,.85,0),a,1.42,0,g);
+for(const a of[-1,1])B(.2,.05,.04,cloth,a*.11,1.8,-.2,g).rotation.z=a*.6;for(let i=0;i<4;i++)Sp(.025,white,0,1.68-i*.16,-.205,g);
+const head=G(0,2.2,0,g);Sp(.32,skin,0,0,0,head).scale.set(.96,1.06,.95);for(const a of[-1,1]){Sp(.075,skin,a*.31,-.01,0,head).scale.set(.5,1,.8);Sp(.058,white,a*.11,.04,-.275,head).scale.set(1,.8,.5);Sp(.028,M('#2a160c',.3,.1),a*.11,.04,-.31,head);B(.13,.03,.04,hair,a*.115,.125,-.29,head).rotation.z=-a*.12}
+capsule(.04,.07,skin,0,-.04,-.31,head).rotation.x=-.35;tube([[-.09,-.15,-.28],[0,-.175,-.3],[.09,-.15,-.28]],.018,M('#8e4436',.7,0),head);
+if(o.mustache)tube([[-.17,-.15,-.24],[-.08,-.1,-.3],[0,-.105,-.32],[.08,-.1,-.3],[.17,-.15,-.24]],.034,M(o.beard?'#d8d4cc':'#241710',.9,0),head);
+if(o.beard)Sp(.2,M('#d8d4cc',.95,0),0,-.22,-.14,head).scale.set(1.1,.75,.8);
+if(o.woman){const sc=M(hat,.75,0);add(new T.SphereGeometry(.36,24,16,0,Math.PI*2,0,Math.PI*.56),sc,0,.03,.03,head).rotation.x=.3;Sp(.3,sc,0,-.08,.14,head).scale.set(1.12,1.25,.8);RB(.6,.3,.32,.12,sc,0,-.4,.04,head)}
+else{add(new T.SphereGeometry(.333,24,14,0,Math.PI*2,0,Math.PI*.55),hair,0,.02,.025,head).rotation.x=.28;const cap=M(hat,.8,0);add(new T.SphereGeometry(.34,24,12,0,Math.PI*2,0,Math.PI*.36),cap,0,.08,0,head);RB(.36,.05,.24,.02,cap,0,.24,-.34,head)}
+g.limbs=[[-.19,.95,1],[.19,.95,1],[.47,1.74,0],[-.47,1.74,0]].map(a=>{const q=G(a[0],a[1],0,g);
+if(a[2]){capsule(.13,.62,o.woman?cloth:pants,0,-.38,0,q);RB(.26,.19,.42,.08,M(o.bride?'#f2efe8':'#1b1512',.35,.2),0,-.85,-.07,q)}
+else{Sp(.15,cloth,0,0,0,q);capsule(.115,.34,cloth,0,-.2,0,q);capsule(.085,.28,skin,0,-.57,0,q);Sp(.1,skin,0,-.8,0,q).scale.set(.85,1.1,.75);capsule(.032,.06,skin,0,-.76,-.09,q).rotation.x=-.7}return q});return g}
+/* seated passenger: only the upper body shows through the windows */
+function seat(car,x,shirt,hat,o){const q=person(shirt,hat,car,o);q.limbs[0].visible=q.limbs[1].visible=false;q.limbs[2].rotation.x=q.limbs[3].rotation.x=1.05;q.scale.set(.6,.6,.6);q.position.set(x,.45,.42);return q}
+function plate(text){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='#f4f1e6';g.fillRect(0,0,256,64);g.strokeStyle='#222';g.lineWidth=6;g.strokeRect(3,3,250,58);g.fillStyle='#16224a';g.font='bold 36px Tahoma';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,34);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return new T.MeshBasicMaterial({map:t})}
+let plateMat;
+function makeCar(p){const car=G(0,0,0,p),paint=new T.MeshPhysicalMaterial({color:lin('#c8551a'),roughness:.34,metalness:.45,clearcoat:1,clearcoatRoughness:.18}),teal=M('#2f7a6c',.28,.55),leather=M('#5a2f22',.6,.1);
+car.bits={};let mk=0;const mark=()=>{mk=car.children.length},take=n=>{car.bits[n]=(car.bits[n]||[]).concat(car.children.slice(mk));mark()};
+const sh=new T.Shape();sh.moveTo(-1.78,.52);sh.absarc(-1.15,.5,.6,Math.PI,0,true);sh.lineTo(.55,.52);sh.absarc(1.15,.5,.6,Math.PI,0,true);sh.lineTo(1.8,.88);sh.quadraticCurveTo(1.78,1.13,1.45,1.16);sh.quadraticCurveTo(1.15,1.24,.82,1.24);sh.lineTo(-.85,1.24);sh.quadraticCurveTo(-1.74,1.2,-1.8,.86);sh.lineTo(-1.78,.52);
+add(new T.ExtrudeGeometry(sh,{depth:1.56,bevelEnabled:true,bevelSize:.07,bevelThickness:.1,bevelSegments:6,curveSegments:24}),paint,-.78,0,0,car).rotation.y=Math.PI/2;
+B(1.5,.2,3.3,black,0,.56,0,car);
+for(const x of[-.93,.93]){for(const z of[-1.15,1.15])ring(.61,.085,teal,x,.5,z,car,Math.PI).rotation.y=Math.PI/2;RB(.28,.09,1.05,.035,black,x,.55,0,car);
+tube([[x*.94,.75,-.5],[x*.945,1.18,-.48]],.008,black,car);tube([[x*.94,.75,.62],[x*.945,1.18,.62]],.008,black,car);RB(.05,.05,.2,.02,chrome,x*.95,1.04,.4,car);
+tube([[x*.9,1.22,-.45],[x*1.12,1.34,-.45]],.025,black,car);RB(.2,.15,.09,.035,teal,x*1.22,1.38,-.45,car);B(.15,.1,.01,chrome,x*1.22,1.38,-.4,car);
+tube([[x*.82,1.22,-.42],[x*.76,2.06,-.14]],.045,teal,car);tube([[x*.78,1.22,.38],[x*.76,2.06,.38]],.035,teal,car);tube([[x*.82,1.22,1.12],[x*.76,2.06,.98]],.05,teal,car);
+B(.025,.62,1.1,glass,x*.8,1.64,.38,car)}
+RB(1.7,.15,1.34,.07,teal,0,2.12,.42,car);
+B(1.46,.86,.025,glass,0,1.64,-.28,car).rotation.x=.33;B(1.44,.68,.025,glass,0,1.65,1.07,car).rotation.x=-.17;tube([[-.76,1.24,-.43],[.76,1.24,-.43]],.03,black,car);
+for(const a of[-.4,.25])tube([[a,1.27,-.45],[a+.34,1.55,-.35]],.012,black,car);
+RB(1.45,.2,.22,.07,black,0,1.3,-.3,car);mark();const sw=G(-.38,1.46,-.1,car);sw.rotation.x=-.45;ring(.19,.028,black,0,0,0,sw);B(.36,.03,.02,chrome,0,0,0,sw);B(.03,.18,.02,chrome,0,-.09,0,sw);take('فرمان');
+for(const a of[-.38,.38]){RB(.56,.14,.5,.06,leather,a,1.22,.38,car);RB(.56,.68,.14,.06,leather,a,1.52,.72,car)}take('صندلی');
+/* roof rack with luggage */
+for(const x of[-.7,.7]){tube([[x,2.34,-.1],[x,2.34,.95]],.028,chrome,car);for(const z of[-.05,.9])Cy(.025,.025,.15,chrome,x,2.26,z,car)}for(const z of[-.05,.42,.9])tube([[-.7,2.34,z],[.7,2.34,z]],.022,chrome,car);
+RB(.62,.26,.5,.07,M('#8a5a2e',.75,0),-.25,2.5,.55,car);for(const a of[-.4,-.1])B(.05,.28,.53,black,a,2.5,.55,car);ring(.22,.1,rubber,.38,2.43,.3,car).rotation.x=Math.PI/2;
+take('باربند');
+/* nose: grille, lamps, bumpers */
+RB(1.0,.34,.08,.035,black,0,.86,-1.84,car);for(let i=-5;i<=5;i++)B(.025,.28,.03,chrome,i*.085,.86,-1.89,car);ring(.07,.014,chrome,0,1.08,-1.88,car);take('رادیاتور');
+for(const a of[-.65,.65]){const l=Cy(.17,.13,.14,chrome,a,.93,-1.84,car);l.rotation.x=-Math.PI/2;Sp(.14,lamp,a,.93,-1.9,car).scale.set(1,1,.4);ring(.15,.025,chrome,a,.93,-1.92,car);Sp(.055,M('#ff9a1f',.3,.2),a,.71,-1.9,car);
+RB(.2,.3,.07,.03,M('#b3140e',.2,.4),a*1.08,.92,1.88,car);B(.12,.07,.02,M('#ffb02e',.3,.2),a*1.08,.87,1.93,car)}take('چراغ');
+for(const z of[-1.98,2]){RB(2,.17,.17,.07,chrome,0,.6,z,car);for(const a of[-.6,.6])RB(.1,.24,.1,.04,black,a,.62,z+(z<0?-.06:.06),car)}
+plateMat=plateMat||plate('ابوطیاره');const f=add(new T.PlaneGeometry(.66,.17),plateMat,0,.6,-2.075,car);f.rotation.y=Math.PI;add(new T.PlaneGeometry(.66,.17),plateMat,0,.92,1.9,car);take('سپر');
+/* hood: air filter, centre crease, riveted patch */
+tube([[0,1.31,-.55],[0,1.3,-1.2],[0,1.23,-1.6]],.015,chrome,car);mark();Cy(.22,.22,.1,chrome,.36,1.35,-1,car);Cy(.24,.24,.03,black,.36,1.41,-1,car);Sp(.04,chrome,.36,1.45,-1,car);take('فیلتر');
+B(.02,.4,.46,rm('#8c4a2f'),.888,.9,.2,car);for(const y of[.74,1.06])for(const z of[.02,.38])Sp(.022,chrome,.905,y,z,car);
+mark();tube([[.45,.5,1.2],[.5,.48,1.7],[.52,.5,2.16]],.075,M('#6b6b6b',.35,.85),car);ring(.075,.018,chrome,.52,.5,2.17,car);take('اگزوز');tube([[-.7,1.2,1.35],[-.75,2.55,1.5]],.01,black,car);Sp(.04,M('#e0262a',.4,.2),-.75,2.55,1.5,car);
+mark();const bat=G(-.4,1.42,-1.05,car);bat.scale.set(.45,.45,.45);partModel('باتریِ کهنه',bat);take('باتریِ کهنه');
+const tb=G(-.02,1.42,-1.47,car);tb.scale.set(.42,.42,.42);partModel('توربو',tb);take('توربو');if(ci<7)tb.visible=false;
+car.wheels=[[-.98,-1.15],[.98,-1.15],[-.98,1.15],[.98,1.15]].map(q=>wheel(q[0],.5,q[1],car,null,true));return car}
+/* collectible parts, one real shape per kind */
+function partModel(name,g){
+if(name=='پیچ و مهره'){for(const a of[[-.28,0,.1],[.3,.2,-.5],[.05,-.28,.9]]){const b=G(a[0],a[1],0,g);b.rotation.set(.5,0,a[2]);Cy(.09,.09,.62,chrome,0,0,0,b);add(new T.CylinderGeometry(.19,.19,.14,6),chrome,0,.36,0,b);for(let i=0;i<7;i++)ring(.095,.015,M('#9aa0a6',.3,.9),0,-.27+i*.065,0,b).rotation.x=Math.PI/2;add(new T.CylinderGeometry(.17,.17,.1,6),gold,0,-.1,0,b)}}
+else if(name=='باتریِ کهنه'){RB(.95,.6,.55,.06,M('#20242a',.5,.2),0,0,0,g);RB(.98,.13,.58,.04,M('#c9352b',.45,.2),0,.33,0,g);B(.6,.24,.57,M('#e8c42d',.6,.1),0,-.04,0,g);for(const a of[-.28,.28]){Cy(.075,.085,.14,chrome,a,.46,0,g);ring(.09,.025,M(a<0?'#222222':'#d62d20',.5,.2),a,.45,0,g).rotation.x=Math.PI/2}for(let i=-2;i<=2;i++)Cy(.05,.05,.04,black,i*.1,.41,.15,g);tube([[.28,.52,0],[.5,.75,.1],[.7,.4,.1],[.62,0,.2]],.04,M('#c9261b',.5,.1),g)}
+else if(name=='چرخ'){wheel(0,0,0,g,'#f2b51d',true).scale.set(1.3,1.3,1.3)}
+else if(name=='فرمان'){ring(.55,.085,M('#4a2616',.35,.3),0,0,0,g);ring(.55,.02,gold,0,0,.075,g);for(let i=0;i<3;i++){const a=i*2.094-1.571;tube([[0,0,.05],[Math.cos(a)*.27,Math.sin(a)*.27,.08],[Math.cos(a)*.52,Math.sin(a)*.52,0]],.045,chrome,g)}Cy(.17,.17,.12,black,0,0,.07,g).rotation.x=Math.PI/2;Sp(.07,gold,0,0,.15,g);Cy(.07,.07,.5,chrome,0,0,-.25,g).rotation.x=Math.PI/2}
+else if(name=='رادیاتور'){RB(1.15,.14,.22,.05,black,0,.45,0,g);RB(1.15,.14,.22,.05,black,0,-.45,0,g);for(const a of[-.54,.54])RB(.1,.85,.2,.035,black,a,0,0,g);for(let i=0;i<19;i++)B(.022,.78,.14,chrome,-.45+i*.05,0,0,g);for(let i=-3;i<=3;i++)B(.98,.018,.15,M('#7d848c',.4,.8),0,i*.11,0,g);Cy(.09,.09,.12,gold,.3,.58,0,g);tube([[-.3,.5,0],[-.45,.75,0],[-.8,.7,.1]],.075,rubber,g);tube([[.4,-.5,0],[.55,-.72,0],[.85,-.65,.1]],.075,rubber,g)}
+else if(name=='اگزوز'){tube([[-1,.35,0],[-.7,.3,0],[-.5,0,0],[-.25,0,0]],.095,chrome,g);capsule(.23,.55,M('#8d9196',.35,.85),.1,0,0,g).rotation.z=Math.PI/2;for(const a of[-.1,.3])ring(.235,.025,black,a,0,0,g).rotation.y=Math.PI/2;tube([[.4,0,0],[.65,.02,0],[.8,.2,0],[1,.22,0]],.09,chrome,g);ring(.1,.03,gold,1,.22,0,g).rotation.y=Math.PI/2}
+else if(name=='چراغ'){const body=add(new T.SphereGeometry(.48,26,16,0,Math.PI*2,0,Math.PI/2),chrome,0,0,0,g);body.rotation.x=-Math.PI/2;Cy(.42,.42,.02,M('#fdf7d0',.15,.3),0,0,.02,g).rotation.x=Math.PI/2;Sp(.17,lamp,0,0,.06,g);ring(.47,.06,gold,0,0,.04,g);ring(.28,.012,chrome,0,0,.07,g);for(const a of[0,1.571])B(.8,.012,.012,chrome,0,0,.1,g).rotation.z=a;RB(.14,.3,.14,.05,black,0,-.6,-.2,g)}
+else if(name=='توربو'){ring(.34,.19,chrome,0,0,0,g);Cy(.2,.2,.3,M('#8d9196',.35,.85),0,0,0,g).rotation.x=Math.PI/2;for(let i=0;i<9;i++){const a=i*.698;B(.05,.24,.08,gold,Math.cos(a)*.11,Math.sin(a)*.11,.16,g).rotation.z=a-1.1}Sp(.07,gold,0,0,.2,g);tube([[.3,.3,0],[.6,.42,0],[.85,.3,0]],.15,chrome,g);ring(.16,.035,M('#c4231c',.4,.2),.85,.3,0,g).rotation.y=Math.PI/2}
+else if(name=='فیلتر'){Cy(.5,.5,.3,chrome,0,0,0,g);Cy(.52,.52,.16,M('#e07a1f',.8,0),0,0,0,g);for(let i=0;i<26;i++){const a=i/26*6.283;B(.03,.17,.05,white,Math.cos(a)*.52,0,Math.sin(a)*.52,g).rotation.y=-a}Cy(.53,.53,.07,black,0,.19,0,g);Sp(.09,chrome,0,.27,0,g)}
+else if(name=='سپر'){tube([[-1,0,-.25],[-.8,0,.02],[0,0,.08],[.8,0,.02],[1,0,-.25]],.12,chrome,g);for(const a of[-.5,.5])RB(.14,.34,.14,.05,black,a,0,.16,g)}
+else if(name=='باربند'){for(const x of[-.55,.55])tube([[x,0,-.65],[x,0,.65]],.05,chrome,g);for(const z of[-.55,0,.55])tube([[-.55,0,z],[.55,0,z]],.04,chrome,g);RB(.7,.3,.55,.08,M('#8a5a2e',.75,0),0,.2,0,g);for(const a of[-.18,.18])B(.06,.32,.58,black,a,.2,0,g)}
+else{const l=M('#7a2f22',.55,.12);RB(.9,.22,.8,.1,l,0,-.2,0,g);const back=G(0,.25,.35,g);back.rotation.x=.18;RB(.9,.85,.22,.1,l,0,.05,0,back);for(const a of[-.22,0,.22]){B(.015,.7,.01,gold,a,.05,-.115,back);B(.015,.01,.68,gold,a,-.085,0,g)}for(const a of[-.38,.38])RB(.16,.2,.8,.07,M('#5c2318',.55,.1),a,-.08,0,g);for(const a of[-.15,.15])Cy(.025,.025,.2,chrome,a,.55,0,back);RB(.46,.24,.18,.08,l,0,.74,0,back);for(const a of[-.32,.32])for(const z of[-.28,.28])Cy(.05,.06,.22,black,a,-.42,z,g)}}
+function pickaxe(arm){const q=G(0,-.8,0,arm);q.rotation.x=-.6;Cy(.045,.055,1.2,M('#8a5a2e',.75,0),0,0,-.42,q).rotation.x=Math.PI/2;Cy(.075,.075,.24,black,0,0,-1,q);
+tube([[0,.46,-.82],[0,.28,-.97],[0,.08,-1.03],[0,-.16,-.99],[0,-.34,-.86]],.05,M('#9aa0a8',.3,.9),q);add(new T.ConeGeometry(.05,.22,8),M('#c8ccd2',.25,.9),0,.52,-.76,q).rotation.x=.75;return q}
+function dogModel(g){const f=M('#8a5c34',.95,0),d=M('#4a2f1b',.95,0);capsule(.27,.65,f,0,.66,.05,g).rotation.x=Math.PI/2;const h=G(0,1.04,-.56,g);Sp(.25,f,0,0,0,h);capsule(.12,.16,M('#b98a5c',.95,0),0,-.07,-.24,h).rotation.x=Math.PI/2;Sp(.065,black,0,-.03,-.45,h);for(const a of[-1,1]){Sp(.04,black,a*.1,.07,-.21,h);add(new T.ConeGeometry(.1,.26,10),d,a*.17,.24,0,h).rotation.z=-a*.35}
+ring(.19,.035,M('#c4231c',.5,.1),0,.9,-.43,g).rotation.x=1;for(const x of[-.19,.19])for(const z of[-.3,.42]){capsule(.085,.34,f,x,.3,z,g);Sp(.1,d,x,.08,z-.04,g).scale.set(1,.7,1.3)}tube([[0,.75,.6],[0,.95,.85],[0,1.22,.82]],.065,f,g)}
+/* soft studio reflections so paint and chrome shine */
+let envMap=null;
+try{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,128);q.addColorStop(0,'#5f8fc8');q.addColorStop(.47,'#e8ded0');q.addColorStop(.55,'#8a7358');q.addColorStop(1,'#3a2e24');g.fillStyle=q;g.fillRect(0,0,256,128);g.fillStyle='#ffffff';g.beginPath();g.ellipse(60,28,22,12,0,0,7);g.fill();g.fillRect(170,34,50,8);
+const t=new T.CanvasTexture(c);t.mapping=T.EquirectangularReflectionMapping;t.encoding=T.sRGBEncoding;const pm=new T.PMREMGenerator(R);envMap=pm.fromEquirectangular(t).texture;pm.dispose()}catch(e){envMap=null}
+function beam(g,c){add(new T.CylinderGeometry(.18,.18,10,8,1,true),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.4,depthWrite:false}),0,6,0,g).castShadow=false}
+
+
+/* LOGIC-START */
+const pick=a=>a[Math.floor(Math.random()*a.length)],r5=x=>Math.max(1,Math.round(x*2)/2),r1=x=>Math.round(x*10)/10;
+const PARTS=[
+{k:'engine',n:'موتور',w:.28,c:.17,hid:1},{k:'brakes',n:'ترمز',w:.10,c:.05,hid:1},{k:'battery',n:'باتری',w:.05,c:.03,hid:1},
+{k:'tires',n:'لاستیک',w:.10,c:.06},{k:'body',n:'بدنه',w:.22,c:.10},{k:'paint',n:'رنگ',w:.20,c:.045},{k:'lights',n:'چراغ',w:.05,c:.02}];
+const COL=[{n:'سفید',c:'#f2f0ea'},{n:'قرمز',c:'#c9302a'},{n:'آبی',c:'#2f5fa8'},{n:'سبز',c:'#2f7a52'},{n:'زرد',c:'#e0b21c'},{n:'نقره‌ای',c:'#b4b9bf'},{n:'مشکی',c:'#232427'},{n:'فیروزه‌ای',c:'#2fa59a'}];
+const colHex=n=>COL.find(x=>x.n==n).c;
+const TYPES={hatch:'هاچ‌بک',sedan:'سواری',pickup:'وانت',suv:'شاسی‌بلند'};
+const MODELS=[{n:'کیوی',t:'hatch',base:18,tier:0},{n:'قناری',t:'sedan',base:24,tier:0},{n:'گنجشک',t:'hatch',base:30,tier:1},{n:'پرستو',t:'sedan',base:38,tier:1},{n:'بارکش',t:'pickup',base:42,tier:1},
+{n:'نخودی',t:'hatch',base:50,tier:2},{n:'ببری',t:'suv',base:60,tier:2},{n:'خاوری',t:'pickup',base:70,tier:2},{n:'شاهین',t:'sedan',base:90,tier:3},{n:'عقاب',t:'suv',base:105,tier:3}];
+const NAMES=['اکبر آقا','زهرا خانم','حاج مرتضی','مریم خانم','علی آقا','سارا خانم','کریم آقا','نرگس خانم','ابراهیم آقا','فاطمه خانم'];
+const LOOKS=[{shirt:'#6b4a8a',hat:'#333333',o:{mustache:true}},{shirt:'#2e7d6b',hat:'#d8d2c4',o:{woman:true}},{shirt:'#a8483a',hat:'#222222',o:{}},{shirt:'#3a5a8a',hat:'#6b4a2b',o:{mustache:true,beard:true}},{shirt:'#8a6a2a',hat:'#26314f',o:{woman:true}}];
+const RENT=[1,1,1,2,2,2,3,3,4,4];
+const UPG=[
+{k:'insp',n:'دستگاهِ عیب‌یاب',d:'هر روز ۲ بازرسیِ بیشتر',cost:[10,25,45]},
+{k:'tools',n:'جعبه‌ابزارِ حرفه‌ای',d:'هزینه‌ی تعمیر ۱۵٪ کمتر',cost:[12,28,50]},
+{k:'booth',n:'کابینِ رنگ',d:'رنگ ارزون‌تر، و ماشین ۲٪ گران‌تر مِفروشی',cost:[20,50]},
+{k:'slots',n:'زمینِ بزرگ‌تر',d:'۲ جای بیشتر برای ماشین',cost:[25,60]},
+{k:'sign',n:'تابلوی چراغ‌دار',d:'هر روز یَک مشتریِ بیشتر',cost:[18,45]},
+{k:'bench',n:'نیمکت و چای',d:'صبرِ مشتری‌ها بیشتر مِشه',cost:[22]}];
+const CH=[
+{t:'افتتاح',profit:6,goal:'یَک ماشین بخر، تعمیرِش کن و بفروش. بعد آقا رضا مِرَه سراغت.',
+ intro:['اصغر آقا از ماشین‌سازی خسته نِشد، ولی دنبالِ کارِ دِگه‌ای هم مِگشت.','ممد آقا اوراقی‌چی: «زمینِ پشتِ اوراقی رِ مِدُمِت. نمایشگاه باز کن، ماشین بخر و بفروش. سودِش مالِ خودت.»','تو ۴۰ میلیون سرمایه دِری. از «بازار» یَک ماشینِ ارزون بخر.'],
+ cust:[{name:'آقا رضا',look:{shirt:'#7a5a3a',hat:'#444444',o:{mustache:true}},want:{types:['hatch','sedan']},budget:28,f:1.0,pat:3,bonus:3,line:'اصغر آقا، مو یَک ماشینِ ارزون مِخم، برای تاکسی. یَک هاچ‌بک یا سواری.',win:'آقا رضا: «ایشالا از اولِ کارِت برکت داشته باشه!»'}],
+ outro:['آقا رضا اولین مشتریِ نمایشگاه بود. خبرش تو محل پیچید.','ممد آقا: «مو که گفتم. بِرو سراغِ کارِ بعدی.»']},
+{t:'معلمِ روستا',profit:10,goal:'برای معلم ماشینی بیار که ترمز و باتری و لاستیکِش سالم باشه.',
+ intro:['صبحِ زود یَک خانم با کیفِ پر از دفتر اومد.'],
+ cust:[{name:'خانم ثمینی (معلم)',look:{shirt:'#2e7d6b',hat:'#d8d2c4',o:{woman:true}},want:{min:{brakes:75,battery:75,tires:70}},budget:40,f:1.05,pat:4,bonus:6,line:'مو هر روز بچه‌ها رِ از روستا مِیارُم. ماشین باید ترمز و باتری و لاستیکِ سالم داشته باشه. زیرِ ۷۰٪ بِرام نِمیرَه.',win:'خانم ثمینی: «دَمِت گرم. بچه‌ها دُعات مُکُنَن.»'}],
+ outro:['بچه‌های روستا دیگه پیاده نِمِرَن مدرسه.','اصغر آقا فهمید یَک ماشینِ سالم، گاهی از پول مهم‌تره.']},
+{t:'عروس و داماد',profit:14,goal:'یَک ماشینِ سفید برای داماد آماده کن. اگه سفید نِبود، رنگش کن.',
+ intro:['بهروز جلوی در ایستاده، دستپاچه.'],
+ cust:[{name:'بهروز (داماد)',look:{shirt:'#2b3a55',hat:'#222222',o:{}},want:{types:['sedan','hatch'],color:'سفید'},budget:56,f:1.12,pat:3,bonus:8,line:'اصغر آقا، فردا عروسیِ منه! یَک ماشینِ سفیدِ سواری یا هاچ‌بک مِخم. سفید باشه.',win:'بهروز: «عروسی رِ نجات دادی! دعوتِ!»'}],
+ outro:['فردایِ اون روز، ماشینِ سفید با گُل از جلوی نمایشگاه رد شد.','اصغر آقا لبخند زد: «رنگ هم مهمه!»']},
+{t:'قاسم آقا',profit:20,grant:10,goal:'برای کشاورز یَک وانتِ با موتورِ سالم پیدا کن.',
+ intro:['بوی کود و گندم از دورِ مِیومد. قاسم آقا کلاهِ حصیری سرش بود.'],
+ cust:[{name:'قاسم آقا (کشاورز)',look:{shirt:'#8a6a2a',hat:'#c9b27a',o:{mustache:true}},want:{types:['pickup'],min:{engine:75,body:55}},budget:72,f:1.0,pat:3,bonus:10,line:'مو وانت مِخم، برای بارِ گندم. موتورش باید ۷۵٪ بِهِ بالا باشه. بدنه هم خیلی خراب نباشه.',win:'قاسم آقا: «برای خودِت یَک کیسه گندم مِفرستُم!»'}],
+ outro:['وانتِ جدید اولِ فصل بارِ گندم رِ برد.','قاسم آقا تو بازار از نمایشگاهِ اصغر آقا تعریف کرد.']},
+{t:'آقای شیک‌پور',profit:28,grant:10,goal:'شیک‌پور مِخه ماشینِ سالم ارزون بخره. نِذار سرِت کلاه بذاره.',
+ intro:['یَک ماشینِ براق جلوی نمایشگاه ایستاد. مردی با کتِ گرون پیاده شد.','«مو شیک‌پورُم. صاحبِ بزرگ‌ترین نمایشگاهِ شهر. شنیدُم تو هم ماشین مِفروشی.»'],
+ cust:[{name:'آقای شیک‌پور',look:{shirt:'#1c1c24',hat:'#111111',o:{mustache:true}},want:{types:['sedan','suv'],min:{engine:60,brakes:60,body:60,paint:60}},budget:100,f:.88,pat:2,bonus:12,line:'یَک سواری یا شاسی‌بلند مِخم، ولی همه‌چیز باید سالم باشه. و قیمتِش رِ مو مِگُم! 😏',win:'شیک‌پور: «بدک نِبود. ولی مو بُرنده‌ی آخرُم.»'}],
+ outro:['شیک‌پور رفت، ولی خنده‌ی پوزخندش جلوی چشمِ اصغر آقا موند.','«مسابقه‌ی آخرِ سال… ببینیم کی بیشتر مِفروشه.»']},
+{t:'دخترِ اصغر آقا',profit:36,grant:15,goal:'ژیلا یَک ماشینِ فیروزه‌ای مِخه. ترمز و لاستیک رِ دُرُست کن.',
+ intro:['ژیلا و شوهرش اومدن سر بزنن، با یَک سبد میوه.'],
+ cust:[{name:'ژیلا (دخترِ اصغر آقا)',look:{shirt:'#8a3d6e',hat:'#26314f',o:{woman:true}},want:{types:['hatch','sedan'],color:'فیروزه‌ای',min:{brakes:80,tires:75}},budget:78,f:1.2,pat:4,bonus:15,line:'بابا، مو و شوهرم یَک ماشینِ فیروزه‌ای مِخیم. ولی ترمز و لاستیک باید ۸۰٪ باشه. جونِ ماست!',win:'ژیلا: «بابا، ماشینمون رِ دوست دارُم!»'}],
+ outro:['ژیلا ماشینِ فیروزه‌ای رِ بُرد.','اصغر آقا اون شب تا دیروقت تو نمایشگاه تنها نشست و لبخند زد.']},
+{t:'ناوگانِ تاکسی',profit:50,grant:25,goal:'دو تا راننده‌ی تاکسی ماشینِ سواریِ سالم مِخَن.',
+ intro:['دو تا راننده با هم اومدن، یکی یکی.'],
+ cust:[{name:'سید علی (تاکسی)',look:{shirt:'#566d3a',hat:'#2a2a2a',o:{mustache:true}},want:{types:['sedan'],min:{engine:70,brakes:70}},budget:76,f:1.0,pat:3,bonus:10,line:'سواریِ سالم مِخم، برای مسافرکشی. موتور و ترمز ۷۰٪ بِهِ بالا.',win:'سید علی: «ایشالا مسافرِ زیاد گیر بیارُم!»'},
+ {name:'عباس آقا (تاکسی)',look:{shirt:'#7a5a3a',hat:'#444444',o:{}},want:{types:['sedan'],min:{engine:70,brakes:70}},budget:76,f:1.0,pat:3,bonus:10,line:'سید علی گفت اینجه ماشینِ سالم دِره. مو هم یَک سواری مِخم.',win:'عباس آقا: «شریک شدیم، ایشالا!»'}],
+ outro:['دو تا تاکسیِ تازه رو جاده افتاد. اسمِ نمایشگاه رو در و دیوارِ شهر بود.']},
+{t:'حاج محمود',profit:65,grant:110,goal:'پیرمرد یَک «شاهینِ» مشکی مِخه. گرون‌ترین ماشینِ بازار.',
+ intro:['حاج محمود با عصا اومد. چشم‌هاش از ماشین‌ها برق مِزد.'],
+ cust:[{name:'حاج محمود',look:{shirt:'#8a8a8a',hat:'#d8d2c4',o:{mustache:true,beard:true}},want:{model:'شاهین',color:'مشکی',min:{engine:70,body:70,paint:80}},budget:150,f:1.15,pat:4,bonus:25,line:'مو جوون که بودُم یَک شاهین مِخاستُم و پولش نِبود. حالا یَک شاهینِ مشکی مِخم، سالمِ سالم. موتور و بدنه ۷۰٪، رنگ ۸۰٪.',win:'حاج محمود: «آرزوم برآورده شد، پسرم.»'}],
+ outro:['حاج محمود تو خیابون با شاهینِ مشکی آروم‌آروم رفت و همه نگاهش کردن.','اصغر آقا فهمید ماشین فقط آهن نیست. خاطره‌ست.']},
+{t:'تقابل',profit:80,grant:120,goal:'شیک‌پور دوباره اومده. ای دفعه یَک ماشینِ بی‌نقص مِخه.',
+ intro:['قیمتِ قطعه‌ها بالا رفته. گفتن کارِ شیک‌پوره. هر تعمیر ۲۵٪ گران‌تره.','شیک‌پور دوباره وارد شد.'],
+ cust:[{name:'آقای شیک‌پور',look:{shirt:'#1c1c24',hat:'#111111',o:{mustache:true}},want:{model:'عقاب',min:{engine:80,brakes:80,body:80,paint:80}},budget:160,f:1.0,pat:2,bonus:30,line:'یَک عقاب مِخم. همه‌چیزش بی‌نقص، ۸۰٪ بِهِ بالا. اگه بتونی بِساز… وگرنه خجالت بکش.',win:'شیک‌پور: «خیلی خوب… آفرین. مسابقه‌ی آخر مِبینیمت.»'}],
+ outro:['ماشینِ عقاب رفت و شیک‌پور رنگش پرید.','«مسابقه‌ی آخر فردایه.»']},
+{t:'روزِ بزرگ',profit:100,grant:60,goal:'مسابقه‌ی آخر! سه تا مشتری مِخَن. همه‌شون رِ راضی کن.',
+ intro:['تو شهر زنگ زدن: جشنِ بزرگ‌ترین نمایشگاه. شیک‌پور و اصغر آقا رو به‌رو.','دخترش گفت: «بابا، فقط خودِت باش.»'],
+ cust:[{name:'خانم ثمینی (معلم)',look:{shirt:'#2e7d6b',hat:'#d8d2c4',o:{woman:true}},want:{types:['suv'],min:{engine:75,brakes:75,tires:75}},budget:130,f:1.05,pat:3,bonus:20,line:'اصغر آقا، مدرسه بزرگ شده. یَک شاسی‌بلندِ سالم مِخم.',win:'خانم ثمینی: «هر وقت بچه‌ها رِ دیدی، بِگو ماشین از اصغر آقاست.»'},
+ {name:'آقا رضا',look:{shirt:'#7a5a3a',hat:'#444444',o:{mustache:true}},want:{types:['sedan'],min:{engine:75,brakes:75,body:75}},budget:120,f:1.0,pat:3,bonus:20,line:'مو حالا چند تا تاکسی دارُم! یَک سواریِ خوب مِخم.',win:'آقا رضا: «هر چی دِرُم از تو یاد گرفتُم.»'},
+ {name:'قاسم آقا',look:{shirt:'#8a6a2a',hat:'#c9b27a',o:{mustache:true}},want:{types:['pickup'],min:{engine:80,body:70}},budget:125,f:1.0,pat:3,bonus:20,line:'یَک وانتِ بزرگ‌تر مِخم. موتور ۸۰٪!',win:'قاسم آقا: «کلِ محل ما رِ مِشناسه!»'}],
+ outro:['شب شد. اصغر آقا و دخترش و همه‌ی مشتری‌ها وسطِ نمایشگاه ایستادن.','شیک‌پور سرش رِ پایین انداخت و دستِ اصغر آقا رِ فشرد: «حق با تو بود.»','کارگاهِ «ابوطیاره‌ی اصغر آقا» حالا بزرگ‌ترین نمایشگاهِ شهره. 🏆','پایان. دَمِت گرم برار! ❤️']}];
+let ST=null;
+const slotsMax=()=>2+ST.upg.slots*2,tierMax=()=>ST.ch<2?0:ST.ch<4?1:ST.ch<7?2:3,need=()=>CH[ST.ch].cust.length;
+function mkCar(m){const q=rnd(38,92),cond={},known={};for(const p of PARTS){cond[p.k]=clamp(Math.round(q+rnd(-34,34)),6,100);if(!p.hid)known[p.k]=true}
+ return{id:ST.seq++,name:m.n,type:m.t,base:m.base,color:pick(COL).n,cond,known,inv:0,paid:0,seed:Math.floor(Math.random()*1e9)}}
+function value(car,mode){let f=0;for(const p of PARTS){const c=mode=='true'||(mode=='known'&&car.known[p.k])||(mode=='seller'&&!p.hid)?car.cond[p.k]:(mode=='seller'?75:68);f+=p.w*c/100}
+ return car.base*(.3+.7*f)*((car.color=='سفید'||car.color=='نقره‌ای')?1.03:1)*(1+.02*ST.upg.booth)}
+function mkOffer(forceTop,model){const t=tierMax(),pool=MODELS.filter(m=>forceTop?m.tier==t:m.tier<=t),car=mkCar(model||pick(pool)),v=value(car,'seller'),ask=r5(v*rnd(1,1.3));
+ return{id:ST.seq++,car,seller:{name:pick(NAMES),look:pick(LOOKS)},ask,floor:Math.min(r5(v*rnd(.62,.82)),ask-.5),pat:3,cur:ask,p:r5(ask*.8)}}
+function mkCust(){const t=tierMax(),base=pick(MODELS.filter(m=>m.tier<=t)).base,w={};if(Math.random()<.5)w.types=[pick(Object.keys(TYPES))];if(Math.random()<.35)w.color=pick(COL).n;
+ const budget=r5(base*rnd(.9,1.6));return{id:ST.seq++,name:pick(NAMES),look:pick(LOOKS),want:w,budget,hint:r5(budget*rnd(.9,1.1)),f:rnd(.95,1.25),pat:3+ST.upg.bench,story:false}}
+function storyReady(){return ST.story<need()&&(ST.chProfit>=CH[ST.ch].profit||ST.chDay>=2)}
+function storyCust(){const s=CH[ST.ch].cust[ST.story];return Object.assign({id:'s'+ST.ch+'_'+ST.story,story:true,hint:s.budget},s)}
+function newDay(first){ST.uses=2+ST.upg.insp*2;ST.offers=[];for(let i=0;i<4;i++)ST.offers.push(mkOffer(i==0&&tierMax()>0));const sc=CH[ST.ch].cust[ST.story];if(sc){const fit=MODELS.filter(m=>m.tier<=tierMax()&&(sc.want.model?m.n==sc.want.model:sc.want.types?sc.want.types.includes(m.t):true));if(fit.length)ST.offers[1]=mkOffer(false,pick(fit))}ST.custs=[];for(let i=0;i<2+ST.upg.sign;i++)ST.custs.push(mkCust())}
+function ensureStory(){if(storyReady()&&!ST.custs.some(c=>c.story)&&!ST.skip)ST.custs.unshift(storyCust())}
+function wantText(c){const w=c.want,a=[];if(w.model)a.push('مدلِ '+w.model);if(w.types)a.push(w.types.map(t=>TYPES[t]).join(' یا '));if(w.color)a.push('رنگِ '+w.color);if(w.min)for(const p of PARTS)if(w.min[p.k])a.push(p.n+' ≥ '+fa(w.min[p.k])+'٪');return a.length?a.join('، '):'هر ماشینی'}
+function why(cu,car){const r=[],w=cu.want;if(w.model&&car.name!=w.model)r.push('مدلِ '+w.model+' مِخم');if(w.types&&!w.types.includes(car.type))r.push('نوعِ '+w.types.map(t=>TYPES[t]).join(' یا ')+' مِخم');if(w.color&&car.color!=w.color)r.push('رنگِ '+w.color+' مِخم');
+ if(w.min)for(const p of PARTS)if(w.min[p.k]&&car.cond[p.k]<w.min[p.k])r.push(p.n+' باید ≥ '+fa(w.min[p.k])+'٪ باشه');return r}
+const limitFor=(cu,car)=>Math.min(cu.budget,value(car,'true')*cu.f*(cu.want.color?1.06:1));
+function startDeal(cu,car){const lim=limitFor(cu,car);return{cu,car,limit:lim,cur:r5(lim*rnd(.62,.75)),pat:cu.pat,p:r5(value(car,'true')*1.15)}}
+function hagBuy(o,p){if(p>=o.floor-1e-9)return{ok:true,price:Math.min(p,o.cur)};const ins=p<o.floor*.78;o.pat-=ins?2:1;if(o.pat<=0)return{leave:true};o.cur=Math.min(o.cur,Math.max(o.floor,r5(o.floor+(o.cur-o.floor)*.55)));return{counter:o.cur,insult:ins}}
+function hagSell(d,p){if(p<=d.limit+1e-9)return{ok:true,price:Math.max(p,d.cur)};const ins=p>d.limit*1.35;d.pat-=ins?2:1;if(d.pat<=0)return{leave:true};d.cur=Math.max(d.cur,Math.min(d.limit,r5(d.cur+(d.limit-d.cur)*.5)));return{counter:d.cur,insult:ins}}
+const repairMul=()=>ST.ch==8?1.25:1;
+const repairCost=(car,k)=>{const p=PARTS.find(x=>x.k==k),c=car.cond[k];return c>=98?0:Math.max(.3,r1(car.base*p.c*(100-c)/100*(1-.15*ST.upg.tools)*repairMul()))};
+const paintCost=car=>Math.max(.3,r1(car.base*.04*(1-.3*ST.upg.booth)*repairMul()));
+function buyCar(o,price){if(ST.stock.length>=slotsMax())return'جا نِدِری! از زمینِ بزرگ‌تر یا فروش استفاده کن.';if(ST.cash<price)return'پولِ کافی نِدِری.';
+ ST.cash=r1(ST.cash-price);o.car.paid=price;o.car.inv=price;for(const p of PARTS)o.car.known[p.k]=true;ST.stock.push(o.car);ST.offers=ST.offers.filter(x=>x!==o);return null}
+function doRepair(car,k){const c=repairCost(car,k);if(!c)return'سالمه.';if(ST.cash<c)return'پولِ کافی نِدِری.';ST.cash=r1(ST.cash-c);car.inv=r1(car.inv+c);car.cond[k]=100;return null}
+function doPaint(car,col){if(car.color==col)return'همو رنگه.';const c=paintCost(car);if(ST.cash<c)return'پولِ کافی نِدِری.';ST.cash=r1(ST.cash-c);car.inv=r1(car.inv+c);car.color=col;car.cond.paint=Math.max(car.cond.paint,85);return null}
+function sellCar(d,price){const pr=r1(price-d.car.inv);ST.cash=r1(ST.cash+price+(d.cu.story?d.cu.bonus:0));ST.sold++;ST.chProfit=r1(ST.chProfit+pr);ST.cut=pr>0?r1(pr*.2):0;ST.cash=r1(ST.cash-ST.cut);ST.paid=r1((ST.paid||0)+ST.cut);ST.debt=r1(Math.max(0,(ST.debt==null?5000:ST.debt)-ST.cut));ST.stock=ST.stock.filter(x=>x!==d.car);ST.custs=ST.custs.filter(x=>x!==d.cu);if(d.cu.story)ST.story++;return pr}
+function mamadBuy(car){const v=r1(value(car,'true')*.55);ST.cash=r1(ST.cash+v);ST.stock=ST.stock.filter(x=>x!==car);return v}
+function endDay(){const r=Math.min(ST.cash,RENT[ST.ch]);ST.cash=r1(ST.cash-r);ST.day++;ST.chDay++;let loan=false;if((!ST.stock.length||ST.chDay>=5)&&ST.cash<12){ST.cash=r1(ST.cash+20);loan=true}let aid=0;if(ST.chDay>=6&&ST.chDay%3==0){aid=15+ST.ch*4;ST.cash=r1(ST.cash+aid)}newDay();return{rent:r,loan,aid}}
+function buyUpg(k){const u=UPG.find(x=>x.k==k),l=ST.upg[k];if(l>=u.cost.length)return'به آخر رسیده.';if(ST.cash<u.cost[l])return'پولِ کافی نِدِری.';ST.cash=r1(ST.cash-u.cost[l]);ST.upg[k]++;if(k=='insp')ST.uses+=2;return null}
+function nextChapter(){ST.ch++;ST.cash=r1(ST.cash+(CH[ST.ch].grant||0));ST.chDay=1;ST.chProfit=0;ST.story=0;ST.skip=false;newDay()}
+function fresh(){ST={debt:5000,paid:0,cut:0,ch:0,day:1,chDay:1,cash:10,stock:[],offers:[],custs:[],story:0,chProfit:0,sold:0,upg:{insp:0,tools:0,booth:0,slots:0,sign:0,bench:0},uses:3,seq:1,done:false};newDay()}
+/* LOGIC-END */
+
+/* ---------- subplot: the car under the tarp (ممد آقا و ماشینِ بابای اصغر) ---------- */
+const MT={
+ 1:['ممد آقا: «اصغر، پشتِ اوراقی یَک چیزی دِرُم زیرِ برزنت. دست نزن.»','اصغر آقا: «چیه؟»','ممد آقا: «نِمِفروشُمِش. حتی به صد میلیون. یَک روز بِهِت مِگُم.»'],
+ 2:['ممد آقا امروز برزنت رِ یَک گوشه زد کنار. یَک چراغِ گردِ زرد دیده مِشد.','اصغر آقا خشکش زد: «ای چراغ… بابام یَک ماشین دِشت با ای چراغ‌ها.»','ممد آقا سرش رِ انداخت پایین: «برزنت رِ بذار سرِ جاش. هنوز وقتش نِرسیده.»'],
+ 4:['ممد آقا: «شیک‌پور دیروز اومد اوراقی. همون ماشینِ زیرِ برزنت رِ دید. سیصد میلیون پیشنهاد داد!»','اصغر آقا: «مو چی؟ مو که نِمِدونُم ای ماشین چیه!»','ممد آقا: «گفتُم صاحبش مو نیستُم. فقط نِذاشتُم دست بزنه.»'],
+ 5:['ممد آقا یَک پاکتِ زردِ قدیمی آورد. توش یَک عکس بود: دو تا جوان کنارِ یَک ماشینِ نِو.','ممد آقا: «ای مو و بابات‌ایم. ای ماشین رِ با دستِ خودمون ساختیم. بعدِ مرگِ اون، نتونستم نگاهش کنم، گذاشتمش زیرِ برزنت.»','اصغر آقا عکس رِ تو جیبش گذاشت. چشماش تر شد.'],
+ 7:['ممد آقا: «حاج محمود هم ماشین رِ دید. گفت: ‹ای ماشین یَک روز تمومِ ای شهر رِ مِبُرد.›»','اصغر آقا: «مو اگه بخوام تعمیرش کنم؟»','ممد آقا: «اول ببین نمایشگاه رِ سرِ پا نِگه مِداری یا نه. بعد.»'],
+ 8:['ممد آقا: «فهمیدی چرا قیمتِ قطعه‌ها بالا رفته؟ شیک‌پور مِخه نتونی ماشینِ بابات رِ راه بندازی.»','اصغر آقا: «خب. پس باید اول ای مسابقه رِ ببرم.»','ممد آقا: «مو قطعه‌های قدیمی رِ ازِ ته‌ی اوراقی جمع مِکنُم. کارت راه مِفته.»'],
+ 9:['ممد آقا: «فردا روزِ بزرگه. شب که تموم شد، برزنت رِ جلوی همه برمِدارُم.»','اصغر آقا: «مو آمادَم.»','ممد آقا لبخند زد: «بابات هم همین مِگفت.»']};
+CH[9].outro.splice(2,0,'ممد آقا برزنت رِ از رو ماشین برداشت. یَک ماشینِ قدیمیِ براق، با چراغ‌های گردِ زرد.','پشتِ شیشه یَک برگه بود: «برای اصغر. وقتی بزرگ شد، بدهید دستش. – بابا»','اصغر آقا دستی به سقفِ ماشین کشید. ممد آقا گفت: «حالا ابوطیاره‌ی واقعی مالِ توه.»');
+
+/* ---------- merged main story: father's 5-billion mafia debt ---------- */
+CH[0].intro=['پدرِ اصغر آقا پیش از مرگش از چند تا آدمِ خطرناکِ شهر، مافیا، ۵ میلیارد تومان قرض گرفته بود و قول داده بود پسرش وقتی بزرگ شد، با درصد پس بده.','اصغر آقا بزرگ شد و مافیا یادشون نِرفته بود. آقا جعفر، طلبکارِشون، گفت: «پولِ مو رِ با سود مِخَم. از هر سودی که مِکنی، ۲۰٪ مالِ مو.»','اصغر آقا ناچار رفت پیشِ ممد آقای اوراقی‌چی. ممد آقا ۱۰ میلیون بِهِش قرض داد: «زمینِ پشتِ اوراقی رِ هم مِدُمِت. نمایشگاه باز کن، ماشین بخر و بفروش.»','سرمایه‌ی تو فقط ۱۰ میلیونه و بدهی ۵ میلیارد. از «بازار» یَک ماشینِ ارزون بخر. هر سودی که کنی، ۲۰٪ش خودکار مِره برای مافیا.'];
+CH[3].intro.push('آقا جعفر، طلبکارِ مافیا، یَک سر اومد نمایشگاه: «اول کار خوبه اصغر. سهمِ مو رِ یادت نِره.»');
+CH[6].intro.push('آقا جعفر یَک پیام فرستاد: «بدهی هنوز ۵ میلیارده. مو آدمِ صبوری نیستُم.»');
+CH[8].intro.push('اصغر آقا آقا جعفر و شیک‌پور رِ دید که تو یَک ماشینِ مشکی با هم حرف مِزنَن. فهمید قیمتِ قطعه‌ها رِ اونا بالا بُردن.');
+CH[9].outro.splice(5,0,'همون لحظه آقا جعفر، با دو مردِ کت‌شلواری وارد شد. نمایشگاه ساکت شد.','آقا جعفر: «اصغر، بدهیِ بابات ۵ میلیارد بود. تا حالا فقط {paid} پس دادی.»','قاسم آقا اولین نفر جلو اومد و یَک پاکت گذاشت رو میز. بعد معلم، بهروز، ژیلا، سید علی، حاج محمود… هر کدوم یَک پاکت، پس‌اندازشون.','حاج محمود: «ای پسر ماشینِ سالم فروخت و کسی رِ نَچاپید. مو حاضرُم پشتش وایسُم.»','آقا جعفر مدتی پاکت‌ها رِ نگاه کرد. بعد به ماشینِ قدیمی: «بابات سرِ قولش مُرد. تو هم سرِ قولت وایسادی.»','آقا جعفر: «باقیِ بدهی رِ نِمِخَم. فقط ده درصدِ سودِ نمایشگاه، همیشه، و هر ماه یَک دور سوارِ ابوطیاره‌ی واقعی شم.»','بدهیِ ۵ میلیاردی تموم شد. اصغر آقا بعد از سال‌ها آروم نفس کشید.');
+MT[1][0]='ممد آقا: «اصغر، قرضِ ۱۰ میلیونیِ مو رِ هر وقت تونستی بده. ولی پشتِ اوراقی یَک چیزی دِرُم زیرِ برزنت. دست نزن.»';
+MT[8].splice(0,1,'ممد آقا: «فهمیدی چرا قیمتِ قطعه‌ها بالا رفته؟ شیک‌پور و آقا جعفر دست تو یَک کاسه‌ان. مِخَن نتونی ماشینِ بابات رِ راه بندازی.»');
+const mtUnseen=()=>!!MT[ST.ch]&&!(ST.mmSeen&&ST.mmSeen[ST.ch]);
+
+/* ---------- showroom scene ---------- */
+const seedRnd=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const SHAPE={hatch:{L:3.7,cl:2.05,cz:.5,ch:.6,lift:0},sedan:{L:4.5,cl:2.0,cz:.05,ch:.56,lift:0},pickup:{L:4.8,cl:1.5,cz:-1,ch:.64,lift:.08},suv:{L:4.4,cl:3.0,cz:.45,ch:.78,lift:.14}};
+const paintColor=c=>lin(colHex(c.color)).lerp(lin('#8b8478'),(1-c.cond.paint/100)*.55);
+const win=new T.MeshStandardMaterial({color:lin('#223341'),roughness:.1,metalness:.75}),dull=M('#7d7a6a',.8,.1),smokeMat=new T.MeshBasicMaterial({color:'#8a8a8a',transparent:true,opacity:.5,depthWrite:false});
+
+const SPEC={
+ sedan:{hl:2.25,W:1.86,xf:1.45,xr:-1.42,lift:0,top:[[2.29,.62],[2.2,.86],[1.9,.97],[1.05,1.02],[-1.3,1.02],[-1.85,1.06],[-2.2,1.0],[-2.28,.72]],cab:[[1.08,1],[.5,1.46],[-.62,1.46],[-1.28,1.04]],bpx:-.22,seats:[.05,-.85],wheelX:.5},
+ hatch:{hl:1.85,W:1.74,xf:1.15,xr:-1.1,lift:0,top:[[1.89,.6],[1.8,.82],[1.55,.94],[.85,.98],[-1.5,.98],[-1.86,.9],[-1.9,.62]],cab:[[.9,.96],[.3,1.46],[-1.28,1.46],[-1.8,.98]],bpx:-.2,seats:[.0,-.7],wheelX:.4},
+ pickup:{hl:2.4,W:1.96,xf:1.55,xr:-1.5,lift:.1,top:[[2.44,.76],[2.35,1],[2.05,1.12],[1.2,1.16],[-.5,1.16],[-.5,1.2],[-2.38,1.2],[-2.44,.95]],cab:[[1.22,1.14],[.66,1.76],[-.35,1.76],[-.5,1.16]],bpx:.1,seats:[.25,-.15],wheelX:.5,bed:true},
+ suv:{hl:2.2,W:1.96,xf:1.4,xr:-1.4,lift:.1,top:[[2.24,.72],[2.15,1],[1.85,1.12],[1.0,1.16],[-1.9,1.16],[-2.2,1.1],[-2.25,.8]],cab:[[1.05,1.14],[.5,1.72],[-1.95,1.72],[-2.18,1.14]],bpx:-.3,seats:[.0,-.9,-1.6],wheelX:.5}};
+const redLamp=M('#d4201a',.3,.2),redDull=M('#6b4a46',.4,.2),headM=new T.MeshBasicMaterial({color:'#fff6c8'}),glassCab=new T.MeshPhysicalMaterial({color:lin('#2a3d4d'),roughness:.05,metalness:.2,transparent:true,opacity:.62,clearcoat:1});
+function profile(s,yb){const sh=new T.Shape();sh.moveTo(s.hl,yb);for(const p of s.top)sh.lineTo(p[0],p[1]);sh.lineTo(-s.hl,yb);const ar=.52;sh.lineTo(s.xr-ar,yb);sh.absarc(s.xr,yb,ar,Math.PI,0,true);sh.lineTo(s.xf-ar,yb);sh.absarc(s.xf,yb,ar,Math.PI,0,true);sh.lineTo(s.hl,yb);return sh}
+let aoTex=null;function aoMat(){if(!aoTex){const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d'),gr=g.createRadialGradient(64,64,6,64,64,62);gr.addColorStop(0,'rgba(0,0,0,.75)');gr.addColorStop(.6,'rgba(0,0,0,.4)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);aoTex=new T.CanvasTexture(cv)}return new T.MeshBasicMaterial({map:aoTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-30,polygonOffsetUnits:-30})}
+function saleCar(c,par,lo){
+ const s=SPEC[c.type],g=G(0,.18,0,par),r=seedRnd(c.seed),w=1-c.cond.paint/100,W=s.W,hl=s.hl,yb=.34+s.lift,Z=x=>-x,lift=s.lift,hx=W/2;
+ const paint=new T.MeshPhysicalMaterial({color:paintColor(c),roughness:.22+w*.5,metalness:.7,clearcoat:1-w*.85,clearcoatRoughness:.06+w*.5,envMapIntensity:1.7});g.userData.paint=paint;
+ const bev=.06,dep=W-2*bev,bg=new T.ExtrudeGeometry(profile(s,yb),{depth:dep,bevelEnabled:true,bevelSize:bev,bevelThickness:bev,bevelSegments:3,curveSegments:14});
+ add(bg,paint,-dep/2,0,0,g).rotation.y=Math.PI/2;
+ const ao=new T.Mesh(new T.PlaneGeometry(W+1.1,hl*2+1.3),aoMat());ao.rotation.x=-Math.PI/2;ao.position.y=.025;ao.renderOrder=1;g.add(ao);
+ /* glass cabin */
+ const cs=new T.Shape();s.cab.forEach((p,i)=>i?cs.lineTo(p[0],p[1]):cs.moveTo(p[0],p[1]));cs.lineTo(s.cab[s.cab.length-1][0],yb+.6);cs.lineTo(s.cab[0][0],yb+.6);
+ const gd=W-.16;add(new T.ExtrudeGeometry(cs,{depth:gd,bevelEnabled:false}),glassCab,-gd/2,0,0,g).rotation.y=Math.PI/2;
+ const cb=s.cab,rx0=cb[1][0],rx1=cb[2][0],ry=cb[1][1];
+ RB(W-.08,.08,Math.abs(rx0-rx1)+.12,.035,paint,0,ry+.03,Z((rx0+rx1)/2),g);
+ for(const x of[-1,1]){tube([[x*(hx-.05),cb[0][1],Z(cb[0][0])],[x*(hx-.06),ry,Z(rx0)]],.034,paint,g);tube([[x*(hx-.05),cb[3][1],Z(cb[3][0])],[x*(hx-.06),cb[2][1],Z(rx1)]],.04,paint,g);B(.06,ry-cb[0][1]+.05,.07,paint,x*(hx-.05),(ry+cb[0][1])/2,Z(s.bpx),g);
+  B(.014,.4,.02,black,x*(hx+.055),yb+.42,Z(s.bpx+.55),g);B(.014,.4,.02,black,x*(hx+.055),yb+.42,Z(s.bpx-.75),g);RB(.2,.035,.06,.015,chrome,x*(hx+.06),yb+.58,Z(s.bpx+.25),g);RB(.2,.035,.06,.015,chrome,x*(hx+.06),yb+.58,Z(s.bpx-.55),g);
+  RB(.13,.12,.22,.04,paint,x*(hx+.1),cb[0][1]+.08,Z(cb[0][0]-.05),g);B(.05,.1,Math.abs(s.xf-s.xr)-1.1,black,x*(hx+.03),yb+.07,Z((s.xf+s.xr)/2),g);
+  tube([[x*(hx-.1),cb[0][1]+.02,Z(cb[0][0]-.08)],[x*(hx-.12),cb[0][1]+.34,Z(cb[0][0]-.5)]],.012,black,g)}
+ /* seats + wheel (left-hand drive) */
+ const seat=M('#4a342a',.7,.1);s.seats.forEach((sx,i)=>{for(const x of(i==0?[-.42,.42]:[-.42,0,.42].slice(0,i==1?3:3))){RB(.46,.14,.5,.05,seat,x,yb+.34,Z(sx),g);RB(.46,.52,.12,.05,seat,x,yb+.64,Z(sx-.28),g)}});
+ ring(.17,.025,black,-.42,yb+.78,Z(s.seats[0]+.62),g).rotation.x=-.55;B(1.6,.1,.4,black,0,yb+.62,Z(cb[0][0]-.25),g);
+ /* wheels */
+ const rim=['#cfd3d6','#2b2b2b','#b8892a'][Math.floor(r()*3)],flat=c.cond.tires<30;
+ for(const x of[-1,1])for(const xs of[s.xf,s.xr]){const wh=wheel(x*(hx-.14),.4,Z(xs),g,rim,!lo);wh.scale.setScalar(.8);if(flat){wh.scale.y=.7;wh.position.y=.33}}
+ /* front: grille, lamps, bumper */
+ const lampOK=c.cond.lights>=50,fz=Z(hl+.04),rz=Z(-hl-.04),ly=yb+.5+lift*.4;
+ RB(W-.5,.2,.1,.05,black,0,ly-.04,fz,g);for(let i=-3;i<=3;i++)B(.02,.14,.04,chrome,i*.12,ly-.04,fz-.04,g);Sp(.06,chrome,0,ly-.04,fz-.07,g).scale.set(1,1,.4);
+ for(const x of[-1,1]){if(c.cond.lights<25&&x==1){RB(.36,.14,.08,.05,dull,x*.68,ly+.02,fz,g);continue}RB(.36,.15,.1,.06,lampOK?headM:dull,x*.68,ly+.03,fz,g);RB(.34,.04,.06,.02,lampOK?white:dull,x*.68,ly-.07,fz,g);RB(.4,.15,.08,.05,lampOK?redLamp:redDull,x*.66,ly+.05+.04,rz,g)}
+ RB(W-.02,.22,.28,.1,black,0,yb+.1,fz,g);RB(W-.02,.22,.28,.1,black,0,yb+.1,rz,g);B(W-.3,.03,.02,chrome,0,yb+.2,fz-.14,g);B(W-.3,.03,.02,chrome,0,yb+.2,rz+.14,g);
+ B(.06,.06,.3,chrome,.55,yb-.02,Z(-hl-.15),g).rotation.x=0;
+ for(const x of[-.5,.5])B(.1,.04,.6,black,x,yb+.02,Z(hl*.2),g);
+ const mkP=()=>plate(fa(10+r()*89)+' ب '+fa(100+r()*899));const pr=add(new T.PlaneGeometry(.66,.17),mkP(),0,yb+.1,rz-.16,g);pr.position.z=Z(-hl-.19);pr.rotation.y=0;const pf=add(new T.PlaneGeometry(.66,.17),mkP(),0,yb+.1,Z(hl+.19),g);pf.rotation.y=Math.PI;
+ /* wipers + antenna */
+ for(const x of[-.3,.35])tube([[x,cb[0][1]+.05,Z(cb[0][0]-.1)],[x+.5,cb[0][1]+.25,Z(cb[0][0]-.3)]],.01,black,g);
+ if(s.bed){const bz0=Z(-.5),bl=hl-.5;for(const x of[-1,1])B(.08,.42,bl-.05,paint,x*(hx-.04),1.2+.21,Z(-.5-(bl-.05)/2),g);B(W-.1,.42,.08,paint,0,1.41,Z(-hl+.04),g);B(W-.1,.42,.08,paint,0,1.41,Z(-.5-.04),g);B(W-.15,.04,bl-.1,black,0,1.22,Z(-.5-bl/2),g)}
+ if(c.type=='suv')for(const x of[-.72,.72])tube([[x,cb[1][1]+.1,Z(cb[1][0]-.1)],[x,cb[2][1]+.1,Z(cb[2][0]+.1)]],.03,chrome,g);
+ /* wear: rust, dents, smoke */
+ const rust=c.cond.body<75?Math.floor((100-c.cond.body)/16):0,rm2=M('#8a4a1c',.95,.2);for(let i=0;i<rust;i++){const sx=r()<.5?-1:1,sp=Sp(.3,rm2,sx*(hx+.02),yb+.3+r()*.25,(r()-.5)*hl*1.5,g);sp.scale.set(.06,.8,1.2+r())}
+ if(c.cond.body<40)for(let i=0;i<2;i++){const sx=i?-1:1,d=B(.06,.3,.5,M('#2a2a2a',.9,.3),sx*(hx+.02),yb+.3,-.4+i*.9,g);d.rotation.z=sx*.1}
+ if(c.known.engine&&c.cond.engine<40)g.userData.smoke=[0,1,2,3,4].map(i=>{const m=Sp(.15,smokeMat.clone(),0,yb+.9,Z(hl-.9),g);m.castShadow=false;m.userData.t=i/5;return m});
+ return g}
+function disposeG(o){o.traverse(m=>{if(m.geometry)m.geometry.dispose()});if(o.userData&&o.userData.paint)o.userData.paint.dispose()}
+
+/* ---------- OPEN WORLD: city, player, camera, controls ---------- */
+const WB={x0:-122,x1:148,z0:-72,z1:72};
+const COLL=[],DCOLL=[];let allC=[];
+const cbox=(cx,cz,w,d,h)=>COLL.push({x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,h:h||3});
+const SH={x:-60,z:-14},MK={x:25,z:-14},TL={x:88,z:-14},GR={x:-60,z:14},JK={x:30,z:16};
+const world=new T.Group();S.add(world);
+const flr=(w,d,c,y,p)=>{const o=floor(w,d,c,y,p);o.material.bumpMap=o.material.map;o.material.bumpScale=1.4;const k=Math.max(0,Math.round((y+.04)/.01));o.material.polygonOffset=true;o.material.polygonOffsetFactor=-k;o.material.polygonOffsetUnits=-k;return o};
+const SHG=G(SH.x,0,SH.z,world);
+let signTex;
+/* ---- small helpers ---- */
+const txtCache={};
+function tagSprite(text,col){const k=text+col;let t=txtCache[k];if(!t){const cv=document.createElement('canvas');cv.width=320;cv.height=80;const g=cv.getContext('2d');g.fillStyle='#000000bb';g.beginPath();g.moveTo(24,0);g.lineTo(296,0);g.quadraticCurveTo(320,0,320,24);g.lineTo(320,56);g.quadraticCurveTo(320,80,296,80);g.lineTo(24,80);g.quadraticCurveTo(0,80,0,56);g.lineTo(0,24);g.quadraticCurveTo(0,0,24,0);g.fill();g.fillStyle=col||'#ffffff';g.font='bold 34px Vazirmatn,Tahoma,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,160,42,296);t=txtCache[k]=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding}
+ const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(3.4,.85,1);return s}
+function signBoard(text,w,h,bg,fg,x,y,z,p,ry){const cv=document.createElement('canvas');cv.width=512;cv.height=Math.round(512*h/w);const g=cv.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,cv.width,cv.height);g.strokeStyle=fg;g.lineWidth=6;g.strokeRect(6,6,cv.width-12,cv.height-12);g.fillStyle=fg;g.font='60px Lalezar,Tahoma,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,cv.height/2+4,480);
+ const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;const m=add(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}),x,y,z,p);m.castShadow=false;if(ry)m.rotation.y=ry;if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{g.fillStyle=bg;g.fillRect(0,0,cv.width,cv.height);g.strokeStyle=fg;g.strokeRect(6,6,cv.width-12,cv.height-12);g.fillStyle=fg;g.fillText(text,256,cv.height/2+4,480);t.needsUpdate=true});return m}
+const facs={};
+function facade(base,rx,ry){const k=base+rx+ry;if(facs[k])return facs[k];const cv=document.createElement('canvas');cv.width=128;cv.height=128;const g=cv.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);
+ for(let i=0;i<2000;i++){g.globalAlpha=.08;g.fillStyle=i%2?'#000':'#fff';g.fillRect(rnd(0,128),rnd(0,128),2,2)}g.globalAlpha=1;
+ for(let y=0;y<2;y++)for(let x=0;x<2;x++){g.fillStyle='#2a3440';g.fillRect(14+x*60,14+y*58,38,38);g.fillStyle=Math.random()<.5?'#f2d98a':'#7f9db5';g.fillRect(17+x*60,17+y*58,32,32);g.fillStyle='#ffffff55';g.fillRect(17+x*60,17+y*58,32,10)}
+ const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=T.sRGBEncoding;t.anisotropy=4;return facs[k]=t}
+function bld(cx,cz,w,d,h,base,roof){const rx=Math.max(1,Math.round(w/7)),ry=Math.max(1,Math.round(h/7)),sideT=facade(base,rx,ry),sx=new T.MeshStandardMaterial({map:sideT,roughness:.9,metalness:0}),sz=new T.MeshStandardMaterial({map:facade(base,Math.max(1,Math.round(d/7)),ry),roughness:.9,metalness:0}),rf=M(roof||'#6a6760',.9,0);
+ sx.bumpMap=sideT;sx.bumpScale=1.2;sz.bumpMap=sz.map;sz.bumpScale=1.2;const m=new T.Mesh(new T.BoxGeometry(w,h,d),[sx,sx,rf,rf,sz,sz]);m.position.set(cx,h/2,cz);m.castShadow=m.receiveShadow=true;world.add(m);cbox(cx,cz,w,d,h);
+ B(w+.6,.4,d+.6,'#4b4a47',cx,h+.2,cz,world);return m}
+function fence(x0,z0,x1,z1,h){const dx=x1-x0,dz=z1-z0,n=Math.max(1,Math.round(Math.hypot(dx,dz)/1.6)),len=Math.hypot(dx,dz)/n;
+ for(let i=0;i<n;i++){const cx=x0+dx*(i+.5)/n,cz=z0+dz*(i+.5)/n,p=B(Math.abs(dx)>Math.abs(dz)?len:.15,rnd(2,2.5),Math.abs(dx)>Math.abs(dz)?.15:len,rm('#7b5a3e'),cx,1.1,cz,world)}
+ cbox((x0+x1)/2,(z0+z1)/2,Math.abs(dx)+.3,Math.abs(dz)+.3,h||2.3)}
+function lampPost(x,z,ry){const g=G(x,0,z,world);Cy(.1,.12,6,'#4a4d52',0,3,0,g);B(1.4,.12,.12,'#4a4d52',ry?-.6:.6,6,0,g);const l=Sp(.22,new T.MeshBasicMaterial({color:'#fff3c0'}),ry?-1.2:1.2,5.9,0,g);l.castShadow=false}
+function treeAt(x,z,c){const g=G(x,0,z,world);tree(g,c||'#5f9440');cbox(x,z,.8,.8,3)}
+/* ---- road / ground ---- */
+function buildRoads(){
+ const gnd=flr(1600,1600,'#7f8a60',-.04,world);gnd.position.set(14,0,0);
+ const road=(cx,cz,w,d,y)=>{const r=flr(w,d,'#3a3d42',y,world);r.position.set(cx,0,cz)};
+ road(13,0,274,12,.05);
+ road(-20,-39,10,66,.052);road(-20,39,10,66,.052);road(62,-39,10,66,.054);road(62,39,10,66,.054);
+ for(let x=-120;x<146;x+=8){if(Math.abs(x+20)<7||Math.abs(x-62)<7)continue;B(3,.02,.22,'#e8e4d4',x,.08,0,world).castShadow=false}
+ for(const cx of[-20,62])for(let z=-70;z<70;z+=8){if(Math.abs(z)<9)continue;B(.22,.02,3,'#e8e4d4',cx,.085,z,world).castShadow=false}
+ for(const s of[-1,1]){B(274,.16,2.2,'#b8b4a8',13,.1,s*7.1,world).castShadow=false;B(274,.2,.25,'#8d8a80',13,.11,s*6.1,world).castShadow=false}
+ for(const cx of[-20,62])for(let i=0;i<7;i++)for(const s of[-1,1])B(.55,.02,2.4,'#e8e4d4',cx-3+i*1,.085,s*8.5,world).castShadow=false;
+ for(const cx of[-20,62])for(let i=0;i<6;i++)for(const s of[-1,1])B(2.4,.02,.55,'#e8e4d4',cx+s*6.6,.085,-2.5+i*1,world).castShadow=false}
+/* ---- compounds ---- */
+const SLOT=i=>({x:[-4.5,2.5,9.5][i%3],z:i<3?-10:-2});
+function buildShowroom(){
+ const g=SHG,wx=SH.x,wz=SH.z;
+ const f=flr(34,26,'#9a958a',.02,world);f.position.set(wx,0,wz-4);
+ const cv=document.createElement('canvas');cv.width=cv.height=128;const c2=cv.getContext('2d');c2.fillStyle='#e3dfd5';c2.fillRect(0,0,128,128);c2.fillStyle='#c8c2b6';c2.fillRect(0,0,64,64);c2.fillRect(64,64,64,64);
+ const ft=new T.CanvasTexture(cv);ft.wrapS=ft.wrapT=T.RepeatWrapping;ft.repeat.set(14,8);ft.encoding=T.sRGBEncoding;ft.anisotropy=4;
+ const hf=new T.Mesh(new T.PlaneGeometry(28,16),new T.MeshStandardMaterial({map:ft,roughness:.18,metalness:.15,polygonOffset:true,polygonOffsetFactor:-12,polygonOffsetUnits:-12}));hf.rotation.x=-Math.PI/2;hf.position.set(0,.06,-6);hf.receiveShadow=true;g.add(hf);
+ const wall=M('#efe9da',.85,0),steel='#2b3f55',lampM=new T.MeshBasicMaterial({color:'#ffffff'});
+ B(28.8,6,.4,wall,0,3,-14,g);B(.4,6,16.4,wall,-14.2,3,-6,g);B(.4,6,16.4,wall,14.2,3,-6,g);
+ B(28.8,.5,.45,'#a8322a',0,.6,2,g);B(29,1.4,.6,steel,0,5.3,2,g);B(29.8,.5,17.4,'#4a4e55',0,6.3,-6,g);
+ const glassW=new T.MeshPhysicalMaterial({color:'#9fc4d8',roughness:.05,metalness:.1,transparent:true,opacity:.3,clearcoat:1,depthWrite:false});
+ for(const sx of[-1,1]){const gl=B(9.5,4,.08,glassW,sx*9.25,2.6,2,g);gl.castShadow=false}
+ for(const x of[-14.2,-9.5,-4.5,4.5,9.5,14.2])B(.2,4.6,.25,steel,x,2.3,2,g);
+ for(let i=0;i<8;i++)for(let j=0;j<2;j++)B(1.8,.08,.5,lampM,-12.6+i*3.6,5.85,-3-j*7,g).castShadow=false;
+ const pl=new T.PointLight('#fff2d8',.55,26);pl.position.set(0,5,-6);g.add(pl);
+ signTex=new T.CanvasTexture(document.createElement('canvas'));signTex.image.width=512;signTex.image.height=128;signTex.encoding=T.sRGBEncoding;drawSign();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawSign);
+ const sgm=new T.MeshBasicMaterial({map:signTex});
+ add(new T.PlaneGeometry(10,2.5),sgm,0,8.0,2.1,g);for(const x of[-4.4,4.4])B(.2,1.6,.2,steel,x,7.1,2,g);
+ add(new T.PlaneGeometry(7.2,1.8),sgm,0,3.9,-13.75,g);
+ B(3.2,.9,1.2,'#6b4a2a',-11.5,.5,-12.6,g);B(.9,.55,.06,'#111111',-11.5,1.45,-12.9,g);B(.5,.1,.4,'#2a2e33',-11.3,.98,-12.4,g);RB(.7,.9,.7,.1,'#2a2e33',-11.5,.65,-11.3,g);
+ signBoard('دفتر',2.4,.7,'#7a2a22','#ffe9a8',-11.5,3,-13.78,g);
+ for(let i=0;i<6;i++){const p=SLOT(i);Cy(2.55,2.65,.1,'#2b2f35',p.x,.11,p.z,g);ring(2.6,.04,chrome,p.x,.17,p.z,g).rotation.x=Math.PI/2;Cy(.3,.3,.06,lampM,p.x,5.9,p.z,g)}
+ for(const [x,z] of[[-12.8,.2],[12.8,.2],[12.8,-13],[-12.8,-7]]){Cy(.4,.3,.6,'#7a4a2a',x,.35,z,g);for(let j=0;j<3;j++)Sp(.5-j*.08,'#3f8a3a',x+(j-1)*.15,1.1+j*.35,z,g)}
+ cbox(wx,wz-14,28.8,.5,6);cbox(wx-14.2,wz-6,.5,16.4,6);cbox(wx+14.2,wz-6,.5,16.4,6);cbox(wx-9.25,wz+2,9.5,.4,5);cbox(wx+9.25,wz+2,9.5,.4,5);
+ fence(wx-15,wz-15,wx+15,wz-15);fence(wx-15,wz-15,wx-15,wz+8);fence(wx+15,wz-15,wx+15,wz+8);
+ for(let i=0;i<3;i++){const t=G(wx-12.5+i%2*1.2,0,wz+5+Math.floor(i/2)*1.4,world);for(let j=0;j<4;j++)add(new T.TorusGeometry(.5,.2,10,18),M('#1d1d1d',.95,0),0,.2+j*.36,0,t).rotation.x=Math.PI/2}
+ decoG=G(0,0,0,SHG);stockG=G(0,0,0,SHG);custG=G(0,0,0,SHG)}
+function drawSign(){const cv=signTex.image,g=cv.getContext('2d');g.fillStyle='#1f3a5f';g.fillRect(0,0,512,128);g.strokeStyle='#ffd23f';g.lineWidth=6;g.strokeRect(6,6,500,116);g.fillStyle='#ffd23f';g.font='64px Lalezar,Tahoma,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('نمایشگاهِ ابوطیاره',256,66);signTex.needsUpdate=true}
+function buildMarket(){
+ const f=flr(44,25,'#8f8b80',.02,world);f.position.set(MK.x,0,MK.z-4.5);
+ const mx=MK.x,mz=MK.z;fence(mx-21,mz-16,mx+21,mz-16);fence(mx-21,mz-16,mx-21,mz+8);fence(mx+21,mz-16,mx+21,mz+8);
+ signBoard('بازارِ ماشینِ دست‌دوم',9,2.2,'#7a2a22','#ffe9a8',mx,5.2,mz-15.6,world);for(const x of[-4.2,4.2])Cy(.1,.1,4.2,'#555555',mx+x,2.1,mz-15.7,world);
+ for(let i=0;i<4;i++){B(.12,.02,5.4,'#f4f1e6',mx-20+i*10,.04,mz-9,world);}B(.12,.02,5.4,'#f4f1e6',mx+20,.04,mz-9,world);
+ sellG=G(0,0,0,world);
+ const ca=G(mx+17,0,mz-13,world);barrel(ca,'#8a3a22')}
+function buildTools(){
+ const f=flr(34,25,'#9a958a',.02,world);f.position.set(TL.x,0,TL.z-4.5);
+ const g=G(TL.x,0,TL.z,world),w=M('#cfd6dc',.85,.05);B(20,5,8,w,0,2.5,-9,g);B(20.6,.4,8.6,'#2f5d8a',0,5.2,-9,g);cbox(TL.x,TL.z-9,20.4,8.4,5.4);
+ B(4,3.2,.15,'#2b3f55',0,1.6,-4.95,g);B(1.2,2.3,.1,'#5a3a20',-5,1.15,-4.95,g);for(const x of[5,8])B(2.4,1.6,.1,new T.MeshBasicMaterial({color:'#bfe3ff'}),x,1.9,-4.95,g);
+ signBoard('ابزار و تجهیزاتِ ابراهیم',11,2.2,'#2f5d8a','#ffffff',0,6.8,-4.6,g);
+ for(let i=0;i<5;i++){const t=G(-6+i*1.4,0,-3.4,g);barrel(t,'#3b6a9a');t.scale.setScalar(.7)}
+ fence(TL.x-17,TL.z-16,TL.x+17,TL.z-16)}
+function buildGarage(){
+ const f=flr(34,26,'#8c887d',.02,world);f.position.set(GR.x,0,GR.z+12);
+ const g=G(GR.x,0,GR.z,world);B(22,5,12,M('#b8a98a',.88,0),0,2.5,6,g);B(22.6,.4,12.6,'#6b3a2a',0,5.2,6,g);cbox(GR.x,GR.z+6,22.4,12.4,5.4);
+ B(8,3.6,.2,'#4a5058',-4,1.8,-.1,g);for(let i=0;i<6;i++)B(7.8,.05,.05,'#2a2e33',-4,.4+i*.55,-.22,g);B(2,2.4,.12,'#5a3a20',5,1.2,-.1,g);
+ B(3,.3,.9,'#d8a21e',8.4,4,-.45,g);
+ signBoard('گاراژ و رنگِ استاد',10,2.2,'#244b3a','#ffe9a8',0,6.9,-.35,g);
+ for(let i=0;i<4;i++){const t=G(-9+i*1.4,0,-2.6,g);add(new T.TorusGeometry(.5,.2,10,18),M('#1d1d1d',.95,0),0,.2,0,t).rotation.x=Math.PI/2;t.position.x+=0}
+ for(const x of[3,4.4]){const t=G(x+3,0,-2.8,g);barrel(t,'#2a5a8a');t.scale.setScalar(.7)}
+ fence(GR.x-17,GR.z+25,GR.x+17,GR.z+25)}
+function buildJunk(){
+ const f=flr(54,42,'#6e5d46',.02,world);f.position.set(JK.x,0,JK.z+20);
+ const jx=JK.x,jz=JK.z;fence(jx-27,jz,jx-5,jz);fence(jx+5,jz,jx+27,jz);fence(jx-27,jz,jx-27,jz+40);fence(jx+27,jz,jx+27,jz+40);fence(jx-27,jz+40,jx+27,jz+40);
+ signBoard('اوراقیِ ممد آقا',8,2,'#4a3a22','#ffd23f',jx,5.4,jz-.2,world);for(const x of[-4.6,4.6])Cy(.12,.12,5,'#555555',jx+x,2.5,jz,world);
+ const rnd2=seedRnd(7);
+ const spots=[[-18,8,'#7a3a22','#5a4a3a'],[-12,26,'#4a5a6a','#6a4a3a'],[16,22,'#8a6a2a','#5a3a22'],[19,34,'#5a6a4a','#7a4a3a'],[-20,34,'#7a2a2a','#4a4a4a'],[10,8,'#6a6a72','#5a4a3a']];
+ spots.forEach(([x,z,c,c2],i)=>{const w=G(jx+x,0,jz+z,world);w.rotation.y=rnd2()*6;wreck(w,c,c2);cbox(jx+x,jz+z,3.4,3.4,2)});
+ for(let i=0;i<7;i++){const t=G(jx-22+(i%4)*1.7,0,jz+16+Math.floor(i/4)*1.7,world);barrel(t,['#8a3a22','#3a5a7a','#6a5a2a'][i%3]);t.scale.setScalar(.9);cbox(jx-22+(i%4)*1.7,jz+16+Math.floor(i/4)*1.7,1.2,1.2,1.4)}
+ for(let k=0;k<4;k++){const t=G(jx+20+k%2*1.2,0,jz+8+Math.floor(k/2)*1.4,world);for(let j=0;j<5;j++)add(new T.TorusGeometry(.5,.2,10,18),M('#1d1d1d',.95,0),0,.2+j*.36,0,t).rotation.x=Math.PI/2}
+ const sh=G(jx,0,jz+34,world);B(10,3,5,rm('#6a5a48'),0,1.5,0,sh);B(11,.25,6,rm('#8a4a22'),0,3.1,0,sh);cbox(jx,jz+34,10.4,5.4,3.2);
+ const fire=G(jx+3,0,jz+9,world);ghostG=G(jx+6,0,jz+22,world);cbox(jx+6,jz+22,3,5.4,2);barrel(fire,'#6a3a22');const fl=Sp(.35,new T.MeshBasicMaterial({color:'#ff9a2a'}),0,1.5,0,fire);fl.scale.set(1,1.5,1);fl.castShadow=false;fireM=fl}
+function buildCity(){
+ const spec=[[-33,-24,12,12,10,'#c9b79a'],[-6,-20,14,10,13,'#b9a590'],[120,-20,22,16,15,'#9aa6b4'],[-100,-18,22,18,14,'#b8a090'],[-100,36,22,20,16,'#a8a8b0'],
+ [-32,30,16,18,15,'#b5a89a'],[-6,34,14,16,12,'#c2b49a'],[84,32,18,22,14,'#9fa9b8'],[112,34,18,22,17,'#b7a38c'],[138,30,14,22,13,'#a9a9a1'],
+ [-90,-56,26,12,20,'#9aa4b2'],[-55,-58,20,12,16,'#b8a898'],[0,-58,22,12,22,'#a4acb8'],[30,-58,24,12,18,'#baa890'],[88,-58,22,12,24,'#9aa0ac'],[116,-58,24,12,17,'#b4a794'],
+ [-90,64,26,12,18,'#b0a496'],[-40,66,24,12,22,'#9ea8b6'],[10,70,26,12,16,'#baa88c'],[84,66,24,12,24,'#a2aab6'],[116,66,24,12,19,'#b8a692']];
+ spec.forEach(s=>bld(s[0],s[1],s[2],s[3],s[4],s[5]));
+ const ex=[[-76,-44],[3,47],[20,40],[77,99],[-80,-40],[-42,-30]];
+ for(let x=-110;x<=140;x+=15){const bad=ex.some(r=>x>r[0]&&x<r[1]);if(bad)continue;if(Math.random()<.85)treeAt(x,-9.5,'#5f9440');if(x>-70||x<-76)if(Math.random()<.85&&!(x>-76&&x<-44)&&!(x>20&&x<40))treeAt(x+5,9.5,'#6aa04a')}
+ for(let x=-115;x<=140;x+=24){lampPost(x,-7.6,0);lampPost(x+12,7.6,1)}
+ for(const [x,z] of[[-30,-40],[-34,-45],[40,-46],[100,-45],[-25,50],[-30,56],[70,52],[92,50]])treeAt(x,z,'#4f8a3a')}
+/* ---- player, beater, traffic, pedestrians ---- */
+let ghostG,ghostSig='',clouds,asg,beater,traffic=[],walkers=[],beacon,fireM;
+const P={x:SH.x,z:-3,h:0,mode:'walk',v:0,cy:0,cp:.3,fp:false,fpp:0,dragT:9,step:0},CAR={x:-38,z:-9.6,h:-Math.PI/2};
+function buildExtras(){
+ const r=seedRnd(11),leaf=['#4f8a3a','#5f9a44','#3f7a34'];
+ for(const [x0,x1,z] of[[SH.x-14,SH.x+14,SH.z-16.2],[MK.x-20,MK.x+20,MK.z-17.2],[TL.x-16,TL.x+16,TL.z-17.2],[GR.x-16,GR.x+16,GR.z+26.2]])for(let x=x0;x<x1;x+=2.4+r()*2){const b=Sp(.9+r()*.5,leaf[Math.floor(r()*3)],x,.6,z,world);b.scale.y=.75}
+ for(let x=-118;x<145;x+=9)if(r()<.7){const f=Sp(.35+r()*.2,leaf[Math.floor(r()*3)],x,.3,-8.6,world);f.scale.y=.7;if(r()<.6)Sp(.12,['#e8d44a','#d8504a','#f0f0f0'][Math.floor(r()*3)],x+.2,.75,-8.5,world)}
+ for(const x of[-50,-8,40,95])for(const s of[-1,1]){const g=G(x,0,s*8.2,world);B(1.8,.1,.5,'#6a4a2a',0,.5,0,g);B(1.8,.5,.08,'#6a4a2a',0,.8,s*.2,g);B(.1,.5,.4,'#3a3a3a',-.8,.25,0,g);B(.1,.5,.4,'#3a3a3a',.8,.25,0,g)}
+ for(const c of COLL)if(c.h>9){const w=c.x1-c.x0,d=c.z1-c.z0;for(let i=0;i<2;i++)B(2+r()*1.5,1.2,2+r()*1.5,'#8a8f94',(c.x0+c.x1)/2+(r()-.5)*w*.5,c.h+.9,(c.z0+c.z1)/2+(r()-.5)*d*.5,world);Cy(.7,.7,2,'#a0a4a8',c.x0+w*.2,c.h+1.4,c.z0+d*.25,world)}
+ clouds=G(0,0,0,S);const cm=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.85,fog:false,depthWrite:false});
+ for(let i=0;i<14;i++){const c=G((r()-.5)*420,70+r()*25,(r()-.5)*420,clouds);for(let j=0;j<4;j++){const m=new T.Mesh(new T.SphereGeometry(7+r()*7,10,8),cm);m.position.set(j*9-14+r()*4,r()*3,r()*8-4);m.scale.y=.45;c.add(m)}}}
+function buildActors(){
+ asg=person('#2f6ea8','#3a3a3a',world,{mustache:true,vest:'#5b4632'});asg.userData.nm='asg';
+ beater=makeCar(world);beater.position.set(CAR.x,0,CAR.z);beater.rotation.y=CAR.h;
+ const mods=MODELS.slice(0,6),cols=['#2f6aa8','#a83a2f','#d8d2c0','#3a7a4a','#c9a227','#555a62'],mk=(i,t)=>{const m=mods[i%mods.length],cond={};for(const p of PARTS)cond[p.k]=88;return{type:m.t,color:COL[i%COL.length].n,cond,known:{},seed:100+i*37}};
+ for(let i=0;i<4;i++){const g=saleCar(mk(i),world,true);g.position.y=0;g.userData.lane=i%2?-1:1;g.userData.sp=rnd(8,11);traffic.push(g);g.position.x=-100+i*60;g.position.z=g.userData.lane*-3.2;g.rotation.y=g.userData.lane>0?-Math.PI/2:Math.PI/2}
+ const sh=['#a83a2f','#3a7a4a','#c9a227','#6a4a8a','#2a6a8a','#8a5a3a'];
+ for(let i=0;i<7;i++){const p=person(sh[i%sh.length],['#333','#6a5a3a','#aaa'][i%3],world,{woman:i%3==1,mustache:i%3==0});p.userData.sp=(i%2?1:-1)*rnd(1.1,1.7);p.userData.z=(i%2?7.2:-7.2)+(i%3-1)*.3;p.position.set(-110+i*36,0,p.userData.z);p.userData.ph=i;p.rotation.y=p.userData.sp>0?-Math.PI/2:Math.PI/2;walkers.push(p)}
+ beacon=new T.Mesh(new T.CylinderGeometry(1.1,1.1,60,20,1,true),new T.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.28,depthWrite:false,side:T.DoubleSide}));beacon.position.y=30;world.add(beacon)}
+/* ---- preview stage (car + people next to the panel) ---- */
+const PV=G(500,0,0,S);let tt,actG,carObj=null,curSig='',actSig='',pvWant=false;
+function buildPreview(){const f=flr(260,260,'#76736d',-.01,PV);Cy(3.4,3.55,.18,'#464a52',0,.09,0,PV);tt=G(0,0,0,PV);ring(3.3,.04,new T.MeshBasicMaterial({color:'#ffb627'}),0,.2,0,PV).rotation.x=Math.PI/2;actG=G(0,0,0,PV)}
+function disposeG(o){o.traverse(m=>{if(m.geometry)m.geometry.dispose()});if(o.userData&&o.userData.paint)o.userData.paint.dispose()}
+const ASG={name:'اصغر آقا',look:{shirt:'#2f6ea8',hat:'#3a3a3a',o:{mustache:true,vest:'#5b4632'}},x:-3.9,ry:-Math.PI/2};
+const carSig=c=>c.id+c.color+PARTS.map(p=>c.cond[p.k]<30?0:c.cond[p.k]<60?1:2).join('')+(c.known.engine?1:0);
+function view3d(car,others){
+ pvWant=!!(car||others.length);
+ const sig=car?carSig(car):'none';
+ if(sig!==curSig){curSig=sig;if(carObj){tt.remove(carObj);disposeG(carObj);carObj=null}if(car){carObj=saleCar(car,tt);carObj.position.set(0,.18,0)}}
+ const as=others.map(a=>a.name+a.look.shirt).join()+(pvWant?'1':'0');
+ if(as!==actSig){actSig=as;while(actG.children.length){disposeG(actG.children[0]);actG.remove(actG.children[0])}
+  if(pvWant)[ASG].concat(others.map(o=>({name:o.name,look:o.look,x:3.9,ry:Math.PI/2}))).forEach((a,i)=>{const p=person(a.look.shirt,a.look.hat,actG,a.look.o);p.position.set(a.x,0,1.6);p.rotation.y=a.ry;p.userData.ph=i*2})}}
+/* ---- dynamic stuff tied to game state: stock, sellers, customers ---- */
+let decoG,stockG,custG,sellG,sigS='',sigO='',sigC='',POIS=[];
+function clearG(g){while(g.children.length){disposeG(g.children[0]);g.remove(g.children[0])}}
+function syncWorld(){
+ const ss=ST.stock.map(carSig).join('|')+slotsMax();
+ if(ss!==sigS){sigS=ss;clearG(stockG);ST.stock.forEach((c,i)=>{const m=saleCar(c,stockG);const q=SLOT(i);m.position.set(q.x,.1,q.z);m.rotation.y=Math.PI})}
+ const so=ST.offers.map(o=>carSig(o.car)).join('|');
+ if(so!==sigO){sigO=so;clearG(sellG);ST.offers.forEach((o,i)=>{const x=MK.x-15+10*i,m=saleCar(o.car,sellG);m.position.set(x,0,MK.z-9);m.rotation.y=Math.PI;const p=person(o.seller.look.shirt,o.seller.look.hat,sellG,o.seller.look.o);p.position.set(x+2.8,0,MK.z-5.2);p.rotation.y=-.5;p.userData.ph=i;const tg=tagSprite(o.seller.name,'#ffe9a8');tg.position.y=3.5;p.add(tg)})}
+ const sc=ST.custs.map(c=>c.id+(c.story?'s':'')).join('|');
+ if(sc!==sigC){sigC=sc;clearG(custG);ST.custs.forEach((c,i)=>{const p=person(c.look.shirt,c.look.hat,custG,c.look.o);p.position.set(-10+5*i,0,-6);p.rotation.y=.35;p.userData.ph=i+3;const tg=tagSprite((c.story?'⭐ ':'')+c.name,c.story?'#ffd23f':'#ffffff');tg.position.y=3.5;p.add(tg)})}
+ syncGhost();DCOLL.length=0;ST.stock.forEach((c,i)=>{const q=SLOT(i);DCOLL.push({x0:SH.x+q.x-1.2,x1:SH.x+q.x+1.2,z0:SH.z+q.z-2.4,z1:SH.z+q.z+2.4,h:1.8})});
+ ST.offers.forEach((o,i)=>{const x=MK.x-15+10*i;DCOLL.push({x0:x-1.1,x1:x+1.1,z0:MK.z-9-2.4,z1:MK.z-9+2.4,h:1.8})});allC=COLL.concat(DCOLL);
+ /* points of interest */
+ POIS=[{id:'office',x:SH.x-11,z:SH.z-9.6,r:4.2,t:'🏠 دفتر: پایانِ روز و هدفِ فصل',go:()=>go('office')},
+  {id:'garage',x:GR.x,z:GR.z-3.5,r:5,t:'🔧 گاراژ: تعمیر و رنگ',go:()=>go('garage')},
+  {id:'tools',x:TL.x,z:TL.z-3,r:5,t:'⚙️ ابزارفروشی: ارتقای نمایشگاه',go:()=>go('shop')},
+  {id:'mamad',x:JK.x,z:JK.z+9.5,r:4.5,t:(mtUnseen()?'❗ ':'')+'♻️ ممد آقا: فروشِ اوراقی',go:()=>go('mamad')}];
+ ST.offers.forEach((o,i)=>POIS.push({id:'o'+o.id,x:MK.x-15+10*i+1.5,z:MK.z-5.8,r:4.6,t:'🛒 با '+o.seller.name+' حرف بزن · '+o.car.name,go:()=>act('offer',o.id)}));
+ ST.custs.forEach((c,i)=>POIS.push({id:'c'+c.id,x:SH.x-10+5*i,z:SH.z-6,r:3.2,t:'🙋 '+(c.story?'⭐ ':'')+c.name+': ماشین نشونش بده',go:()=>act('cust',String(c.id))}))}
+function syncGhost(){const sg=ST.done?'r':ST.ch>=2?'t2':'t';if(sg===ghostSig)return;ghostSig=sg;clearG(ghostG);
+ if(sg==='r'){const cond={};for(const p of PARTS)cond[p.k]=100;const c=saleCar({type:'sedan',color:'قرمز',cond,known:{},seed:5},ghostG);c.position.set(0,0,0);c.rotation.y=Math.PI*.85;for(const x of[-.6,.6])Sp(.2,new T.MeshBasicMaterial({color:'#ffd23f'}),x,1.0,-2.3,c);return}
+ const tp=rm('#4a6a5a');B(2.4,1,4.6,tp,0,.9,0,ghostG);B(2.1,.6,3,tp,0,1.7,.3,ghostG);B(2,.1,2,M('#3a5446',.9,0),0,2.05,.3,ghostG);for(const z of[-1.6,1.6])for(const x of[-1.25,1.25])add(new T.TorusGeometry(.45,.2,10,16),M('#1d1d1d',.95,0),x,.45,z,ghostG).rotation.y=Math.PI/2;
+ if(sg==='t2')for(const x of[-.6,.6])Sp(.18,new T.MeshBasicMaterial({color:'#ffd23f'}),x,1.0,-2.35,ghostG)}
+function target(){
+ const cu=ST.custs.find(c=>c.story);
+ if(cu&&ST.stock.some(c=>why(cu,c).length==0))return{id:'c'+cu.id,t:'مشتریِ داستانی ('+cu.name+') ماشینِ مناسب دِره‌؛ برو نشونش بده'};
+ if(mtUnseen())return{id:'mamad',t:'ممد آقا باهات کار دِره؛ برو اوراقی ❗'};
+ if(!ST.sold&&!ST.stock.length&&ST.offers.length)return{id:'o'+ST.offers[0].id,t:'برو بازار و از یَک فروشنده ماشینِ ارزون بخر'};
+ if(ST.stock.some(c=>PARTS.some(p=>c.cond[p.k]<70)))return{id:'garage',t:'ماشینت عیب دِره؛ برو گاراژ'};
+ if(ST.stock.length&&ST.custs.length)return{id:'c'+ST.custs[0].id,t:'ماشینت آماده‌ست؛ برو سراغِ مشتری'};
+ if(!ST.stock.length&&ST.offers.length)return{id:'o'+ST.offers[0].id,t:'انبارت خالیه؛ برو بازار ماشین بخر'};
+ return{id:'office',t:'کاری نمونده؛ برو دفتر و روز رِ تموم کن'}}
+function deco(){while(decoG.children.length){disposeG(decoG.children[0]);decoG.remove(decoG.children[0])}
+ const u=ST.upg,lt=new T.MeshBasicMaterial({color:'#ffe066'}),gold=new T.MeshBasicMaterial({color:'#ffd23f'});
+ if(u.sign>=1){for(let i=0;i<16;i++)Sp(.09,lt,-7.2+i*.96,6.75,2.35,decoG);B(8.8,.06,.06,gold,0,4.55,2.3,decoG);for(let i=0;i<14;i++)B(.4,.3,.02,new T.MeshBasicMaterial({color:['#e23d3d','#ffd23f','#2f7ad9','#3ccf5e'][i%4]}),-12+i*1.85,6.6-Math.abs(i-7)*.03,2.5,decoG).rotation.z=Math.PI/4}
+ if(u.sign>=2)for(const x of[-6,6])for(let j=0;j<3;j++){Sp(.38,['#e23d3d','#ffd23f','#2f7ad9'][j],x+j*.35,3.2+j*.25,3.3,decoG);Cy(.01,.01,2.5,'#dddddd',x+j*.35,1.9+j*.25,3.3,decoG)}
+ if(u.bench>=1){B(2.8,.5,.95,'#8b2e2e',10.6,.3,-12.8,decoG);B(2.8,.7,.22,'#8b2e2e',10.6,.75,-13.35,decoG);for(const x of[9.3,11.9])B(.2,.55,.95,'#6e2222',x,.5,-12.8,decoG);B(1.3,.1,.7,'#6b4a2a',10.6,.42,-11.5,decoG);Cy(.18,.18,.04,'#ffffff',10.6,.5,-11.5,decoG)}
+ if(u.booth>=1){B(.9,1.9,2.6,'#7a8087',-13.4,.95,-5,decoG);B(.92,.3,2.6,'#b03a2e',-13.4,1.35,-5,decoG);B(.92,.3,2.6,'#b03a2e',-13.4,.7,-5,decoG);B(1,.1,2.7,'#4a4e55',-13.4,1.92,-5,decoG)}
+ if(u.slots>=1)for(let i=0;i<6;i++){const p=SLOT(i);ring(2.35,.035,gold,p.x,.2,p.z,decoG).rotation.x=Math.PI/2}
+ if(u.slots>=2)for(let i=0;i<6;i++){const p=SLOT(i);for(const a of[0,2,4]){const x=p.x+Math.cos(a+.6)*3.1,z=p.z+Math.sin(a+.6)*3.1;Cy(.05,.05,.9,chrome,x,.5,z,decoG);Sp(.08,gold,x,1,z,decoG)}}}
+const SKY=[['#2f6fbd','#cfe3f2'],['#3677c2','#d3e6f3'],['#3a7cc4','#d6e8f2'],['#6f8fb0','#dfe6ec'],['#4a6aa8','#f4d3a8'],['#4a5e9c','#f0b78f'],['#4d5f9a','#f2bb92'],['#3f4f8a','#e69a78'],['#3a4a88','#f4a874'],['#35457f','#f7b57a']];
+const skyU={top:{value:new T.Color('#2f6fbd')},hor:{value:new T.Color('#cfe3f2')},sunDir:{value:new T.Vector3(14,26,16).normalize()}};
+const dome=new T.Mesh(new T.SphereGeometry(480,32,16),new T.ShaderMaterial({uniforms:skyU,side:T.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 top,hor,sunDir;varying vec3 vP;void main(){vec3 d=normalize(vP);float h=clamp(d.y,0.,1.);vec3 c=mix(hor,top,pow(h,.5));float s=max(dot(d,sunDir),0.);c+=vec3(1.,.82,.55)*(pow(s,900.)*3.+pow(s,24.)*.28);c=mix(c,hor*.92,smoothstep(0.,-.35,d.y));gl_FragColor=vec4(c,1.);}'}));dome.renderOrder=-1;dome.frustumCulled=false;S.add(dome);
+function buildHills(){const r=seedRnd(21),m=M('#6d7f6c',1,0);for(let i=0;i<30;i++){const a=i/30*Math.PI*2+r()*.1,d=270+r()*40,h=Sp(1,m,Math.cos(a)*d+14,0,Math.sin(a)*d,world);h.scale.set(40+r()*50,16+r()*26,40+r()*50);h.castShadow=false;h.receiveShadow=false}}
+function look(){const[top,hor]=SKY[ST.ch];skyU.top.value.set(top);skyU.hor.value.set(hor);S.fog=new T.Fog(new T.Color(hor).convertSRGBToLinear(),60,340);S.environment=envMap;hemi.intensity=.32;hemi.color.set('#cfe2ff');hemi.groundColor.set('#6f5f48');sun.intensity=2.3;sun.color.set(ST.ch>=4?'#ffd9a8':'#fff1da');R.toneMappingExposure=1.02;V.style.background='#9fbfdc'}
+/* ---- input ---- */
+const IN={sx:0,sy:0,keys:{},act:false,brake:false};
+const bb=$('bBrk');bb.addEventListener('pointerdown',e=>{IN.brake=true;bb.setPointerCapture(e.pointerId);e.preventDefault()});for(const ev of['pointerup','pointercancel','lostpointercapture'])bb.addEventListener(ev,()=>{IN.brake=false});
+const js=$('js'),kn=$('kn');let jsId=null;
+function jsSet(e){const r=js.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const m=Math.hypot(dx,dy),mx=r.width/2-8;if(m>mx){dx*=mx/m;dy*=mx/m}IN.sx=dx/mx;IN.sy=dy/mx;kn.style.transform=`translate(${dx}px,${dy}px)`}
+js.addEventListener('pointerdown',e=>{jsId=e.pointerId;js.setPointerCapture(e.pointerId);jsSet(e);e.preventDefault()});
+js.addEventListener('pointermove',e=>{if(e.pointerId===jsId)jsSet(e)});
+for(const ev of['pointerup','pointercancel'])js.addEventListener(ev,e=>{if(e.pointerId===jsId){jsId=null;IN.sx=IN.sy=0;kn.style.transform=''}});
+let drag=null;
+V.addEventListener('pointerdown',e=>{if(scr!=='world')return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};V.setPointerCapture(e.pointerId)});
+V.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;P.cy-=dx*.007;P.dragT=0;if(P.fp)P.fpp=clamp(P.fpp+dy*.005,-1,1);else P.cp=clamp(P.cp+dy*.004,.05,1.15)});
+for(const ev of['pointerup','pointercancel'])V.addEventListener(ev,e=>{if(drag&&e.pointerId===drag.id)drag=null});
+addEventListener('keydown',e=>{if(scr!=='world')return;const k=e.key.toLowerCase();IN.keys[k]=true;if(k===' '&&P.mode==='drive'){e.preventDefault()}else if(k==='e'||k==='enter'||k===' '){e.preventDefault();interact()}if(k==='f')toggleCar();if(k==='c'||k==='v')toggleCam();if(k.startsWith('arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{IN.keys[e.key.toLowerCase()]=false});
+addEventListener('blur',()=>{IN.keys={}});
+function stick(){let sx=IN.sx,sy=IN.sy;const k=IN.keys;if(k.a||k.arrowleft)sx-=1;if(k.d||k.arrowright)sx+=1;if(k.w||k.arrowup)sy-=1;if(k.s||k.arrowdown)sy+=1;const m=Math.hypot(sx,sy);if(m>1){sx/=m;sy/=m}return[sx,sy]}
+let nearP=null;
+function interact(){if(scr!=='world'||!nearP)return;if(P.mode==='drive'&&Math.abs(P.v)>3)return;nearP.go()}
+function toggleCar(){if(scr!=='world')return;if(P.mode==='walk'){if(Math.hypot(P.x-CAR.x,P.z-CAR.z)<5.5){P.mode='drive';P.x=CAR.x;P.z=CAR.z;P.h=CAR.h;P.v=0;P.cy=P.h}else{toast('ماشینت اینجه نیست؛ برو نزدیکِ ابوطیاره (🚗 پشتِ نمایشگاه).')}}
+ else{if(Math.abs(P.v)>3){toast('اول ترمز کن.');return}CAR.x=P.x;CAR.z=P.z;CAR.h=P.h;P.mode='walk';P.v=0;const rx=Math.cos(P.h),rz=-Math.sin(P.h);const c=collide(P.x+rx*2.6,P.z+rz*2.6,.45);P.x=c.x;P.z=c.z}}
+function toggleCam(){if(scr!=='world')return;P.fp=!P.fp;toast(P.fp?'دوربینِ اول‌شخص':'دوربینِ سوم‌شخص')}
+$('hint').onclick=interact;$('bCar').onclick=toggleCar;$('bCam').onclick=toggleCam;
+let toastT=0;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;toastT=4}
+/* ---- movement ---- */
+function collide(x,z,r){let hit=false;
+ for(const b of allC){const cx=clamp(x,b.x0,b.x1),cz=clamp(z,b.z0,b.z1),dx=x-cx,dz=z-cz,d2=dx*dx+dz*dz;
+  if(d2<r*r){hit=true;if(d2>1e-6){const d=Math.sqrt(d2);x=cx+dx/d*r;z=cz+dz/d*r}else{const l=x-b.x0,rr=b.x1-x,t=z-b.z0,bt=b.z1-z,m=Math.min(l,rr,t,bt);if(m==l)x=b.x0-r;else if(m==rr)x=b.x1+r;else if(m==t)z=b.z0-r;else z=b.z1+r}}}
+ for(const g of traffic){const dx=x-g.position.x,dz=z-g.position.z,d=Math.hypot(dx,dz),rr=r+1.5;if(d<rr&&d>1e-4){hit=true;x=g.position.x+dx/d*rr;z=g.position.z+dz/d*rr}}
+ const ox=x,oz=z;x=clamp(x,WB.x0,WB.x1);z=clamp(z,WB.z0,WB.z1);if(x!==ox||z!==oz)hit=true;return{x,z,hit}}
+const angd=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
+function step(dt){const[sx,sy]=stick();P.dragT+=dt;
+ if(P.mode==='walk'){const f=[-Math.sin(P.cy),-Math.cos(P.cy)],r=[Math.cos(P.cy),-Math.sin(P.cy)],dx=f[0]*-sy+r[0]*sx,dz=f[1]*-sy+r[1]*sx,m=Math.min(1,Math.hypot(dx,dz));
+  if(m>.08){const hd=Math.atan2(-dx,-dz);P.h+=angd(P.h,hd)*Math.min(1,dt*12);const sp=4.6*m,c=collide(P.x+dx/Math.hypot(dx,dz)*sp*dt,P.z+dz/Math.hypot(dx,dz)*sp*dt,.45);P.x=c.x;P.z=c.z;P.v=sp;P.step+=sp*dt*1.9}else P.v=0}
+ else{const gas=-sy;if(gas>.12&&!(IN.brake||IN.keys[' ']))P.v+=gas*8*dt;else if(gas<-.12){if(P.v>.5)P.v-=16*dt;else P.v+=gas*5*dt}else P.v*=Math.max(0,1-1.1*dt);if(IN.brake||IN.keys[' ']){const d=26*dt;P.v=Math.abs(P.v)<=d?0:P.v-Math.sign(P.v)*d}P.v=clamp(P.v,-5,17);
+  P.h-=sx*1.9*dt*clamp(P.v/5,-1,1);const nx=P.x-Math.sin(P.h)*P.v*dt,nz=P.z-Math.cos(P.h)*P.v*dt,c=collide(nx,nz,1.45);P.x=c.x;P.z=c.z;if(c.hit)P.v*=.35;
+  if(P.dragT>1.4&&Math.abs(P.v)>1)P.cy+=angd(P.cy,P.h)*Math.min(1,dt*2.4)}}
+/* ---- animation ---- */
+function animate(dt,k){
+ asg.visible=P.mode==='walk'&&!P.fp;asg.position.set(P.x,0,P.z);asg.rotation.y=P.h;
+ if(asg.limbs){const s=P.mode==='walk'?Math.min(1,P.v/3):0,w=Math.sin(P.step)*.7*s;asg.limbs[0].rotation.x=w;asg.limbs[1].rotation.x=-w;asg.limbs[2].rotation.x=-w*.8;asg.limbs[3].rotation.x=w*.8}
+ if(P.mode==='drive'){beater.position.set(P.x,0,P.z);beater.rotation.y=P.h;beater.rotation.z=0}else{beater.position.set(CAR.x,0,CAR.z);beater.rotation.y=CAR.h}
+ for(const g of traffic){const u=g.userData;g.position.x+=u.lane>0?u.sp*dt:-u.sp*dt;if(g.position.x>WB.x1+6)g.position.x=WB.x0-6;if(g.position.x<WB.x0-6)g.position.x=WB.x1+6}
+ for(const p of walkers){const u=p.userData;p.position.x+=u.sp*dt;if(p.position.x>WB.x1)p.position.x=WB.x0;if(p.position.x<WB.x0)p.position.x=WB.x1;const w=Math.sin(k*3.4+u.ph)*.6;if(p.limbs){p.limbs[0].rotation.x=w;p.limbs[1].rotation.x=-w;p.limbs[2].rotation.x=-w*.7;p.limbs[3].rotation.x=w*.7}}
+ for(const g of[custG,sellG,actG])for(const p of g.children){if(!p.limbs)continue;const ph=p.userData.ph||0;p.limbs[2].rotation.x=.15+Math.sin(k+ph)*.06;p.limbs[3].rotation.x=-.1+Math.cos(k+ph)*.05;p.position.y=Math.abs(Math.sin(k*.9+ph))*.015}
+ if(carObj){if(pvWant&&scr!=='world'&&!drag)tt.rotation.y+=dt*.25;if(carObj.userData.smoke)for(const m of carObj.userData.smoke){m.userData.t=(m.userData.t+.008)%1;const u=m.userData.t;m.position.y=1.5+u*1.6;m.position.x=Math.sin(u*9+m.id)*.2;m.scale.setScalar(.6+u*1.6);m.material.opacity=.5*(1-u)}}
+ if(fireM){fireM.scale.y=1.3+Math.sin(k*9)*.3;fireM.scale.x=1+Math.sin(k*7)*.12}
+ if(beacon){const tg=target(),poi=POIS.find(p=>p.id===tg.id);beacon.visible=!!poi&&scr==='world';if(poi){beacon.position.x=poi.x;beacon.position.z=poi.z;beacon.material.opacity=.2+Math.sin(k*3)*.08}}}
+/* ---- camera ---- */
+const camPos=new T.Vector3(),camLook=new T.Vector3();let camInit=false,viewOff=false;
+function camera(dt){
+ if(scr!=='world'&&pvWant){C.position.set(500,3.5,10.4);C.lookAt(500,1.1,0);const h=V.clientHeight||600,w=V.clientWidth||400,off=Math.round(Math.min(PN.offsetHeight*.5,h*.3));C.setViewOffset(w,h,0,off,w,h);viewOff=true;
+  sun.target.position.set(500,0,0);sun.position.set(510,20,12);return}
+ if(viewOff){C.clearViewOffset();viewOff=false}
+ sun.target.position.set(P.x,0,P.z);sun.position.set(P.x+14,26,P.z+16);
+ if(scr!=='world'&&!pvWant&&camInit)return;
+ let want,lk;
+ if(P.fp){const y=P.mode==='drive'?1.55:1.62,sx=P.mode==='drive'?-.38:0,ox=Math.cos(P.h)*sx,oz=-Math.sin(P.h)*sx;want=new T.Vector3(P.x+ox,y,P.z+oz);const pc=Math.cos(P.fpp);lk=new T.Vector3(want.x-Math.sin(P.cy)*pc*10,y-Math.sin(P.fpp)*10,want.z-Math.cos(P.cy)*pc*10);camPos.copy(want);camLook.copy(lk)}
+ else{const dist=P.mode==='drive'?8.2:5.4,ty=P.mode==='drive'?1.5:1.7,tx=P.x,tz=P.z,cp=Math.cos(P.cp),sp=Math.sin(P.cp);let d=dist;
+  for(let s=1.2;s<=dist;s+=.6){const px=tx+Math.sin(P.cy)*cp*s,pz=tz+Math.cos(P.cy)*cp*s,py=ty+sp*s;if(py<.4||allC.some(b=>b.h>py&&px>b.x0-.3&&px<b.x1+.3&&pz>b.z0-.3&&pz<b.z1+.3)){d=Math.max(1.4,s-.7);break}}
+  want=new T.Vector3(tx+Math.sin(P.cy)*cp*d,Math.max(.6,ty+sp*d),tz+Math.cos(P.cy)*cp*d);lk=new T.Vector3(tx,ty,tz);
+  if(!camInit)camPos.copy(want);else camPos.lerp(want,1-Math.exp(-14*dt));camLook.copy(lk)}
+ camInit=true;C.position.copy(camPos);C.lookAt(camLook)}
+/* ---- minimap ---- */
+const mm=$('mm'),mg=mm.getContext('2d');
+function minimap(k){const W2=208,sc=2.5,cx=W2/2,cy=W2/2,tx=x=>cx+(x-P.x)*sc,tz=z=>cy+(z-P.z)*sc;mg.clearRect(0,0,W2,W2);mg.fillStyle='#6f7a62';mg.fillRect(0,0,W2,W2);
+ mg.fillStyle='#4a4d52';mg.fillRect(tx(WB.x0),tz(-6),(WB.x1-WB.x0)*sc,12*sc);mg.fillRect(tx(-25),tz(WB.z0),10*sc,(WB.z1-WB.z0)*sc);mg.fillRect(tx(57),tz(WB.z0),10*sc,(WB.z1-WB.z0)*sc);
+ mg.fillStyle='#9a958a';for(const p of[SH,MK,TL])mg.fillRect(tx(p.x-17),tz(p.z-16),34*sc,24*sc);mg.fillRect(tx(GR.x-17),tz(GR.z),34*sc,26*sc);mg.fillStyle='#6e5d46';mg.fillRect(tx(JK.x-27),tz(JK.z),54*sc,40*sc);
+ mg.fillStyle='#55575c';for(const b of COLL)if(b.h>4)mg.fillRect(tx(b.x0),tz(b.z0),(b.x1-b.x0)*sc,(b.z1-b.z0)*sc);
+ const tg=target();for(const p of POIS){const x=tx(p.x),y=tz(p.z);if(x<-6||y<-6||x>W2+6||y>W2+6)continue;const isT=p.id===tg.id;mg.fillStyle=p.id[0]==='c'?'#ffffff':p.id[0]==='o'?'#ff8a3d':'#5ac8fa';mg.beginPath();mg.arc(x,y,isT?8+Math.sin(k*4)*2:5,0,7);mg.fill();if(isT){mg.strokeStyle='#ffd23f';mg.lineWidth=3;mg.stroke()}}
+ mg.fillStyle='#ffb627';mg.beginPath();mg.arc(tx(CAR.x),tz(CAR.z),4,0,7);mg.fill();
+ mg.save();mg.translate(cx,cy);mg.rotate(-P.h+Math.PI);mg.fillStyle='#ff3b30';mg.beginPath();mg.moveTo(0,-9);mg.lineTo(6,7);mg.lineTo(-6,7);mg.closePath();mg.fill();mg.restore()}
+/* ---- quality + loop ---- */
+let high=true;try{high=localStorage.getItem('abutayyare-city-gfx')!='low'}catch(e){}
+function quality(){R.setPixelRatio(high?Math.min(devicePixelRatio||1,2):1);sun.castShadow=high;sun.shadow.mapSize.set(high?4096:1024,high?4096:1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,far:120});sun.shadow.camera.updateProjectionMatrix&&sun.shadow.camera.updateProjectionMatrix();size();$('gfx').textContent=high?'گرافیک: بالا':'گرافیک: سبک'}
+let lastT=0,frame=0;
+function loop(t){const dt=Math.min(.05,(t-lastT)/1000||.016);lastT=t;const k=t/700;frame++;
+ if(scr==='world'&&!TK)step(dt);
+ animate(dt,k);camera(dt);
+ /* interaction hint */
+ if(scr==='world'&&!TK){let best=null,bd=1e9;for(const p of POIS){const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<p.r&&d<bd){bd=d;best=p}}nearP=best;const h=$('hint');if(best&&!(P.mode==='drive'&&Math.abs(P.v)>3)){h.hidden=false;if(h.dataset.t!==best.t){h.dataset.t=best.t;h.textContent=best.t}}else h.hidden=true;
+  const nc=Math.hypot(P.x-CAR.x,P.z-CAR.z)<5.5;$('bCar').innerHTML=P.mode==='drive'?'🚶<br>پیاده':'🚗<br>سوار';bb.hidden=P.mode!=='drive';$('bCar').style.opacity=P.mode==='drive'||nc?1:.5;if(frame%20==0)$('goal').textContent='🎯 '+target().t}
+ else{nearP=null;$('hint').hidden=true;IN.brake=false}
+ if(clouds){clouds.position.x=P.x;clouds.position.z=P.z}
+ if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').hidden=true}
+ if(frame%3==0)minimap(k);
+ dome.position.copy(C.position);R.render(S,C);requestAnimationFrame(loop)}
+function buildWorld(){C.near=.3;C.far=520;buildRoads();buildShowroom();buildMarket();buildTools();buildGarage();buildJunk();buildCity();buildExtras();buildHills();buildActors();buildPreview();allC=COLL.concat(DCOLL)}
+
+/* ---------- UI: bottom-sheet panels opened from places in the city ---------- */
+const PN=$('panel'),KEY='abutayyare-city-v1';
+let scr='world',selId=null,selCar=null,selCust=null,deal=null,TK=null,note='',resetArm=false;
+const bt=(a,l,c,v)=>`<button class="${c||''}" data-a="${a}" data-v="${v==null?'':v}">${l}</button>`;
+const pbar=(v,k)=>k?`<span class="pb"><i style="width:${v}%;background:${v>66?'#3ccf5e':v>33?'#ffb627':'#ff5a47'}"></i></span>`:'<span class="pb unk"></span>';
+const dot=n=>`<span class="dot" style="background:${colHex(n)}"></span>${n}`;
+const hearts=n=>'<span class="hearts">'+'♥'.repeat(Math.max(0,n))+'</span>';
+function save(){try{ST.pos={x:P.x,z:P.z,h:P.h,mode:P.mode,car:{x:CAR.x,z:CAR.z,h:CAR.h}};localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.stock&&s.upg){ST=s;if(ST.debt==null){ST.debt=5000;ST.paid=0}return true}}catch(e){}return false}
+function restorePos(){const p=ST.pos;if(!p)return;if(p.car){CAR.x=p.car.x;CAR.z=p.car.z;CAR.h=p.car.h}P.x=p.x;P.z=p.z;P.h=p.h;P.mode=p.mode==='drive'?'drive':'walk';P.cy=P.h*(P.mode==='drive'?1:0)}
+function hud(){const c=CH[ST.ch],pct=Math.min(100,ST.chProfit/c.profit*100);$('hud').innerHTML=`فصل ${fa(ST.ch+1)}: <b>${c.t}</b> · روز ${fa(ST.day)}<br>پول: <b class="gold">${mon(ST.cash)}</b> · <span class="cap">سودِ فصل ${fa(pct)}٪</span><br><span class="cap">بدهی به مافیا: <b style="color:var(--bad)">${ST.debt?mon(ST.debt):'صفر ✓'}</b></span>`}
+function go(s){if(s==='mamad'&&mtUnseen()){(ST.mmSeen||(ST.mmSeen={}))[ST.ch]=1;scr='mamad';say(MT[ST.ch],()=>{scr='mamad';render()});return}scr=s;render()}
+function say(lines,done){TK={lines,i:0,done};render()}
+function render(){hud();look.cur!==ST.ch&&(look.cur=ST.ch,look());deco.cur!==JSON.stringify(ST.upg)&&(deco.cur=JSON.stringify(ST.upg),deco());
+ if(scr==='world'&&!ST.stock.length&&selCar)selCar=null;
+ ensureStory();view3d(null,[]);
+ if(TK)scrTalk();else if(scr!=='world')({office:scrOffice,offer:scrOffer,garage:scrGarage,pick:scrPick,deal:scrDeal,shop:scrShop,mamad:scrMamad,end:scrEnd,help:scrHelp})[scr]();
+ const inWorld=scr==='world'&&!TK;document.body.classList.toggle('ui',!inWorld);PN.hidden=inWorld;
+ if(inWorld){PN.innerHTML='';if(note){toast(note);note=''}}
+ else if(note){PN.insertAdjacentHTML('afterbegin',`<div class="note">${note}</div>`);note=''}
+ syncWorld();save()}
+function scrTalk(){PN.innerHTML=`<div class="card talk"><p>${TK.lines[TK.i]}</p></div>${bt('talk','ادامه','main')}`}
+function scrOffice(){const c=CH[ST.ch],ready=storyReady(),pct=Math.min(100,ST.chProfit/c.profit*100);
+ PN.innerHTML=`<div class="card"><div class="cap">بدهیِ بابا به مافیا</div><div class="pb big"><i style="width:${Math.min(100,(ST.paid||0)/50)}%;background:var(--bad)"></i></div><div class="cap">مانده: ${mon(ST.debt)} · تا حالا دادی: ${mon(ST.paid||0)} (۲۰٪ِ هر سود خودکار مِره)</div></div><div class="card"><div class="cap">هدفِ فصل</div><p>${c.goal}</p><div class="pb big"><i style="width:${pct}%;background:var(--accent)"></i></div><div class="cap">سودِ فصل: ${mon(ST.chProfit)} از ${mon(c.profit)}${ready?' · مشتریِ داستانی تو نمایشگاه منتظره!':''}</div></div>
+ <div class="card"><div class="cap">انبار: ${fa(ST.stock.length)} از ${fa(slotsMax())} جا</div>${ST.stock.length?ST.stock.map(c=>`<div class="item"><div class="top"><span>${c.name} (${TYPES[c.type]}) ${dot(c.color)}</span><span>ارزش: ${mon(value(c,'true'))}</span></div></div>`).join(''):'<p>خالیه.</p>'}</div>
+ <div class="grid">${bt('endday','🌙 پایانِ روز (اجاره: '+mon(RENT[ST.ch])+')','main wide')}${bt('go','بستن','wide','world')}</div>`}
+function parts(car,hid){return PARTS.map(p=>{const k=car.known[p.k]||!hid;return`<div class="row"><span>${p.n}</span>${pbar(car.cond[p.k],k)}<b>${k?fa(car.cond[p.k])+'٪':'؟'}</b></div>`}).join('')}
+function scrOffer(){const o=ST.offers.find(x=>x.id==selId);if(!o)return go('world');const c=o.car;view3d(c,[o.seller]);const est=value(c,'known');
+ PN.innerHTML=`<div class="card"><div class="top item"><div class="top"><b>${c.name} · ${TYPES[c.type]}</b><span>${dot(c.color)}</span></div></div>${parts(c,1)}<p class="cap">ارزشِ تخمینی: ${mon(est)}${PARTS.some(p=>!c.known[p.k])?' (قطعه‌های «؟» رِ ۶۸٪ حساب کردُم)':''}</p><div class="grid">${bt('inspect','🔍 بازرسی ('+fa(ST.uses)+' مانده)','sm')}${bt('go','برگرد','sm','world')}</div></div>
+ <div class="card"><p>${o.msg||o.seller.name+': «ای ماشین '+mon(o.ask)+' ارزش دِره.»'}</p><div class="top"><span>صبرِ فروشنده: ${hearts(o.pat)}</span><span class="cap">قیمتِ فعلی: ${mon(o.cur)}</span></div>
+ <div class="big-price" id="slv">${mon(o.p)}</div><input type="range" id="sl" min="${r5(o.ask*.4)}" max="${o.cur}" step="0.5" value="${Math.min(o.p,o.cur)}"><div class="grid">${bt('buyp','پیشنهادِ مو','main')}${bt('buyc','قبولِ قیمتِ '+mon(o.cur))}${bt('go','ول کن، نِمِخَم','wide','world')}</div></div>`}
+function scrGarage(){if(!ST.stock.length){PN.innerHTML=`<div class="card"><p>استاد: «ماشینی تو انبارت نِدِری! اول از بازار بخر.»</p></div>${bt('go','برگرد','wide','world')}`;return}
+ if(!ST.stock.includes(selCar))selCar=ST.stock[0];const c=selCar;view3d(c,[]);const full=PARTS.reduce((s,p)=>s+repairCost(c,p.k),0);
+ PN.innerHTML=`<div class="card"><div class="sw">${ST.stock.map(x=>`<button class="sm ${x===c?'main':''}" data-a="pick" data-v="${x.id}">${x.name} ${dot(x.color)}</button>`).join('')}</div></div>
+ <div class="card"><div class="top item"><div class="top"><b>${c.name} · ${TYPES[c.type]}</b><span>ارزش: ${mon(value(c,'true'))} · خرجِ تا حالا: ${mon(c.inv)}</span></div></div>
+ ${PARTS.map(p=>{const rc=repairCost(c,p.k);return`<div class="row"><span>${p.n}</span>${pbar(c.cond[p.k],1)}<b>${fa(c.cond[p.k])}٪</b>${rc?`<button class="sm" data-a="fix" data-v="${p.k}">${mon(rc)}</button>`:'<span class="cap">سالم</span>'}</div>`}).join('')}
+ ${full?bt('fixall','تعمیرِ همه‌ی قطعه‌ها ('+mon(full)+')','sm wide'):''}</div>
+ <div class="card"><div class="cap">رنگ‌آمیزی · هزینه: ${mon(paintCost(c))}</div><div class="sw">${COL.map(x=>`<button class="sm ${x.n==c.color?'main':''}" data-a="paint" data-v="${x.n}">${dot(x.n)}</button>`).join('')}</div></div>
+ ${bt('go','برگرد','wide','world')}`}
+function scrMamad(){PN.innerHTML=`<div class="card"><p>ممد آقا: «اصغر! ماشینِ بی‌صاحاب دِری؟ مو نَقد مِخرُم، ولی ۵۵٪ِ ارزشِ واقعی‌ش.»</p></div>`+(ST.stock.length?ST.stock.map(c=>`<div class="card item"><div class="top"><span>${c.name} ${dot(c.color)} · ارزش ${mon(value(c,'true'))}</span>${bt('mamad','بفروش: '+mon(value(c,'true')*.55),'sm',c.id)}</div></div>`).join(''):'<div class="card"><p>ماشینی نِدِری.</p></div>')+bt('go','برگرد','wide','world')}
+function scrPick(){const cu=selCust;
+ PN.innerHTML=`<div class="card"><b>${cu.name}</b><p>${wantText(cu)}</p></div>`+(ST.stock.length?ST.stock.map(c=>{const w=why(cu,c);return`<div class="card item"><div class="top"><span>${c.name} ${dot(c.color)} · ارزش ${mon(value(c,'true'))}</span>${bt('show','نشون بده','sm '+(w.length?'':'main'),c.id)}</div>${w.length?`<div class="cap" style="color:var(--bad)">✗ ${w.join('، ')}</div>`:'<div class="cap" style="color:var(--good)">✓ می‌خوره</div>'}</div>`}).join(''):'<div class="card"><p>ماشینی تو انبار نِدِری.</p></div>')+bt('go','برگرد','wide','world')}
+function scrDeal(){const d=deal;view3d(d.car,[d.cu]);
+ PN.innerHTML=`<div class="card"><p>${d.msg||d.cu.name+': «پیشنهادِ مو '+mon(d.cur)+'.»'}</p><div class="top"><span>صبرِ مشتری: ${hearts(d.pat)}</span><span class="cap">پیشنهادِ فعلی: ${mon(d.cur)}</span></div>
+ <div class="cap">ارزشِ ماشین: ${mon(value(d.car,'true'))} · خرجِ تو: ${mon(d.car.inv)}${d.cu.story?' · پاداش: '+mon(d.cu.bonus):''}</div>
+ <div class="big-price" id="slv">${mon(d.p)}</div><input type="range" id="sl" min="${r5(Math.max(1,d.cur))}" max="${r5(value(d.car,'true')*1.8)}" step="0.5" value="${d.p}"><div class="grid">${bt('sellp','قیمتِ مو','main')}${bt('sellc','قبولِ '+mon(d.cur))}${bt('go','ول کن','wide','world')}</div></div>`}
+function scrShop(){PN.innerHTML=UPG.map(u=>{const l=ST.upg[u.k],mx=u.cost.length;return`<div class="card item"><div class="top"><b>${u.n}</b><span class="cap">سطح ${fa(l)} از ${fa(mx)}</span></div><p class="cap">${u.d}</p>${l<mx?bt('upg','بخر: '+mon(u.cost[l]),'sm main',u.k):'<span class="cap">کامل شد ✓</span>'}</div>`}).join('')+bt('go','برگرد','wide','world')}
+function scrEnd(){PN.innerHTML=`<div class="card talk"><p>پایان! اصغر آقا و نمایشگاهِ ابوطیاره رِ ساختی. 🏆</p><p class="cap">کلِ ماشین‌های فروخته‌شده: ${fa(ST.sold)} · روز: ${fa(ST.day)}</p></div><div class="grid">${bt('go','ادامه‌ی بازی (آزاد)','wide main','world')}</div>`}
+function scrHelp(){PN.innerHTML=`<div class="card"><p><b>حرکت:</b> دسته‌ی چپ = راه رفتن/رانندگی (بالا گاز، پایین ترمز و دنده‌عقب). کشیدنِ انگشت رو صفحه = چرخوندنِ دوربین. 🚗 = سوار/پیاده شدن (نزدیکِ ابوطیاره). 👁 = دوربینِ اول‌شخص/سوم‌شخص. کیبورد: WASD یا فلش، E عمل، F ماشین، C دوربین.</p><p><b>کار:</b> ۱) تو بازار ماشینِ ارزون بخر و بازرسی کن. ۲) گاراژ: فقط قطعه‌های پُرارزش رِ تعمیر کن و رنگ بزن. ۳) تو نمایشگاه با مشتری‌ها چانه بزن؛ ⭐ مشتریِ داستانی شرطِ دقیق دِره. ۴) ابزارفروشی ارتقا مِده، دفتر روز رِ تموم مِکنه، ممد آقا اوراقی مِخره. دایره‌ی زرد رو نقشه = کارِ بعدی.</p></div>${bt('go','بستن','wide main','world')}`}
+function finishChapter(){const c=CH[ST.ch];say(c.outro.map(l=>l.replace('{paid}',mon(ST.paid||0))),()=>{if(ST.ch>=CH.length-1){ST.done=true;ST.debt=0;go('end')}else{nextChapter();const n=CH[ST.ch];say(n.intro.concat(MT[ST.ch]?['ممد آقا باهات کار دِره؛ یَک سر برو اوراقی (♻️).']:[],n.grant?['کمک‌خرجِ ممد آقا و دوستان: '+mon(n.grant)+' به حسابت اومد.']:[]),()=>go('world'))}})}
+function act(a,v){switch(a){
+ case 'talk':TK.i++;if(TK.i>=TK.lines.length){const d=TK.done;TK=null;d?d():render()}else render();return;
+ case 'go':go(v);return;
+ case 'offer':selId=+v;go('offer');return;
+ case 'inspect':{const o=ST.offers.find(x=>x.id==selId),h=PARTS.filter(p=>!o.car.known[p.k]);if(!h.length)note='همه‌ی قطعه‌ها رِ دیدی.';else if(ST.uses<1)note='امروز بازرسی تموم شد. دستگاهِ عیب‌یاب بخر.';else{const p=pick(h);o.car.known[p.k]=true;ST.uses--;note=`بازرسی: ${p.n} ${fa(o.car.cond[p.k])}٪ ${o.car.cond[p.k]<50?'— خرابه! 😬':'— بد نیست.'}`}render();return}
+ case 'buyp':case 'buyc':{const o=ST.offers.find(x=>x.id==selId);let price;if(a=='buyc')price=o.cur;else{const r=hagBuy(o,o.p);if(r.leave){ST.offers=ST.offers.filter(x=>x!==o);note=o.seller.name+' قهر کرد و رفت!';go('world');return}if(r.ok)price=r.price;else{o.msg=(r.insult?'«شوخی مِکنی؟! ':'«نه… ')+'پایین‌تر از '+mon(r.counter)+' نِمِدُم.»';o.p=Math.min(o.p,r.counter);render();return}}
+  const e=buyCar(o,price);if(e){note=e;render();return}note='خریدی: '+o.car.name+' به '+mon(price)+'. ماشین رِ بُردَن تو نمایشگاه؛ برو گاراژ و تعمیرش کن.';selCar=o.car;go('world');return}
+ case 'pick':selCar=ST.stock.find(x=>x.id==+v);render();return;
+ case 'fix':{const e=doRepair(selCar,v);if(e)note=e;render();return}
+ case 'fixall':{for(const p of PARTS)if(repairCost(selCar,p.k)){const e=doRepair(selCar,p.k);if(e){note=e;break}}render();return}
+ case 'paint':{const e=doPaint(selCar,v);if(e)note=e;render();return}
+ case 'mamad':{const c=ST.stock.find(x=>x.id==+v);if(!c)return;const m=mamadBuy(c);if(selCar===c)selCar=null;note='ممد آقا ماشین رِ به '+mon(m)+' گرفت.';render();return}
+ case 'cust':{selCust=ST.custs.find(x=>String(x.id)==v);if(!selCust)return;if(selCust.story&&!selCust.said){selCust.said=1;say([selCust.name+': «'+selCust.line+'»'],()=>{scr='pick';render()})}else{scr='pick';render()}return}
+ case 'show':{const c=ST.stock.find(x=>x.id==+v),w=why(selCust,c);if(w.length){note=selCust.name+': «'+w[0]+'.»';render();return}deal=startDeal(selCust,c);scr='deal';render();return}
+ case 'sellp':case 'sellc':{const d=deal;let price;if(a=='sellc')price=d.cur;else{const r=hagSell(d,d.p);if(r.leave){ST.custs=ST.custs.filter(x=>x!==d.cu);note=d.cu.name+' قهر کرد و رفت!';deal=null;go('world');return}if(r.ok)price=r.price;else{d.msg=(r.insult?'«گرونِ! ':'«هنوز گرونه… ')+'بالاتر از '+mon(r.counter)+' نِمِدُم.»';d.p=Math.max(d.p-1,r.counter);render();return}}
+  const pr=sellCar(d,price);deal=null;selCar=null;const win=d.cu.story?[d.cu.win]:[];note=`فروختی به ${mon(price)}. ${pr>=0?'سود':'ضرر'}: ${mon(Math.abs(pr))}${ST.cut?' · سهمِ مافیا: '+mon(ST.cut):''}${d.cu.story?' · پاداش: '+mon(d.cu.bonus):''}`;
+  if(d.cu.story&&ST.story>=need()){say(win,()=>finishChapter());return}if(win.length){say(win,()=>go('world'));return}go('world');return}
+ case 'upg':{const e=buyUpg(v);note=e||'خریدی!';render();return}
+ case 'endday':{const e=endDay();ST.skip=false;note=`اجاره: ${mon(e.rent)}.${e.loan?' ممد آقا ۲۰ میلیون قرض داد تا دوباره راه بیفتی.':''}${e.aid?' ممد آقا و دوستان '+mon(e.aid)+' کمک کردن.':''} روزِ ${fa(ST.day)} شروع شد.`;go('world');return}}}
+PN.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
+PN.addEventListener('input',e=>{if(e.target.id!='sl')return;const v=+e.target.value;$('slv').textContent=mon(v);if(scr=='offer')ST.offers.find(x=>x.id==selId).p=v;else if(deal)deal.p=v});
+$('rst').onclick=()=>{if(!resetArm){resetArm=true;$('rst').textContent='مطمئنی؟';setTimeout(()=>{resetArm=false;$('rst').textContent='از نو'},3000);return}try{localStorage.removeItem(KEY)}catch(e){}resetArm=false;$('rst').textContent='از نو';start()};
+$('snd').onclick=()=>{TK=null;go('help')};
+$('gfx').onclick=()=>{high=!high;try{localStorage.setItem('abutayyare-city-gfx',high?'high':'low')}catch(e){}quality()};
+function start(){TK=null;deal=null;selCar=null;fresh();P.x=SH.x;P.z=-3;P.h=0;P.cy=0;P.mode='walk';CAR.x=-38;CAR.z=-9.6;CAR.h=-Math.PI/2;scr='world';const c=CH[0];say(c.intro,()=>go('world'))}
+const had=load();if(!had)fresh();buildWorld();quality();
+if(had){restorePos();ST.skip=false;if(ST.done)scr='end';render()}else start();
+requestAnimationFrame(loop);
+</script>
+
+
+</body></html>
